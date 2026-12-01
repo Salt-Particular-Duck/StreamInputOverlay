@@ -7,10 +7,8 @@
  * - Each client gets only the events its layout shows; everything else is dropped.
  * - Events are never stored or logged.
  */
-import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { basename, extname, join, normalize, resolve, sep } from "node:path";
+import { extname } from "node:path";
 import {
   DEFAULT_LAYOUT_ID,
   getPreset,
@@ -24,12 +22,10 @@ import {
 import { WebSocket, WebSocketServer } from "ws";
 import { AGENT_HOST, AGENT_VERSION } from "./config";
 import type { InputSource } from "./source";
+import { resolvePagePath, type StaticFiles } from "./static";
 
 /** Pointer movement is sent at most this often per client (about one frame at 60 fps). */
 export const MOVE_INTERVAL_MS = 16;
-
-/** Pages never served by the agent, even if present in the static folder. */
-export const DEV_ONLY_PAGES = ["debug.html"];
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
@@ -65,8 +61,8 @@ export function isAllowedRequest(req: IncomingMessage): boolean {
 export interface AgentServerOptions {
   port: number;
   source: InputSource;
-  /** Built web pages (apps/web/dist). Without it only the API and WebSocket are served. */
-  staticDir?: string;
+  /** Web pages to serve. Without them only the API and WebSocket are served. */
+  pages?: StaticFiles;
 }
 
 export class AgentServer {
@@ -133,35 +129,20 @@ export class AgentServer {
       return res.end(JSON.stringify(PRESETS));
     }
 
-    const dir = this.opts.staticDir;
-    if (!dir) {
+    const pages = this.opts.pages;
+    if (!pages) {
       res.writeHead(404, { "content-type": "text/plain" });
       return res.end("Web pages not built. Run `npm run build`, or `npm run dev` for development.");
     }
-    const root = resolve(dir);
-    let file: string;
-    try {
-      file = normalize(join(root, decodeURIComponent(url.pathname)));
-    } catch {
-      res.writeHead(400);
-      return res.end();
-    }
-    if (file !== root && !file.startsWith(root + sep)) {
-      res.writeHead(403);
-      return res.end();
-    }
-    const st = await stat(file).catch(() => undefined);
-    if (st?.isDirectory()) file = join(file, "index.html");
-    else if (!st && !extname(file)) file = `${file}.html`;
-    // The debug page lists raw events and is for `npm run dev` only. The build leaves it out;
-    // this refuses it anyway in case a stale copy is left in the folder.
-    const blocked = DEV_ONLY_PAGES.includes(basename(file).toLowerCase());
-    if (blocked || !(await stat(file).catch(() => undefined))?.isFile()) {
+    // resolvePagePath also refuses the dev-only debug page.
+    const path = resolvePagePath(url.pathname);
+    const body = path ? await pages.read(path) : undefined;
+    if (!path || !body) {
       res.writeHead(404, { "content-type": "text/plain" });
       return res.end("Not found");
     }
-    res.writeHead(200, { "content-type": MIME[extname(file)] ?? "application/octet-stream" });
-    createReadStream(file).pipe(res);
+    res.writeHead(200, { "content-type": MIME[extname(path)] ?? "application/octet-stream" });
+    res.end(body);
   }
 }
 

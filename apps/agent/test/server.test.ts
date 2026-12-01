@@ -6,6 +6,7 @@ import { type InputEvent, type Layout, parseServerMessage, type ServerMessage } 
 import { WebSocket } from "ws";
 import { AgentServer, createClientFilter, MOVE_INTERVAL_MS } from "../src/server";
 import { FakeSource } from "../src/source";
+import { DirStaticFiles } from "../src/static";
 
 const key = (k: string, down = true): InputEvent => ({ kind: "key", key: k, down, t: 1 });
 
@@ -156,7 +157,7 @@ describe("static pages", () => {
     for (const page of ["index.html", "overlay.html", "debug.html"]) {
       await writeFile(join(dir, page), `<p>${page}</p>`);
     }
-    server = new AgentServer({ port: 0, source: new FakeSource(), staticDir: dir });
+    server = new AgentServer({ port: 0, source: new FakeSource(), pages: new DirStaticFiles(dir) });
     port = await server.listen();
   });
 

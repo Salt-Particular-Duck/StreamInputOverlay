@@ -2,6 +2,10 @@
 
 A customizable OBS overlay that shows your keyboard and mouse input live on stream.
 
+<p align="center">
+  <img src="docs/images/overlay-wasd.png" width="480" alt="WASD overlay with W, Shift and the left mouse button held down">
+</p>
+
 > **Status: early development.** The agent and the OBS overlay work with three built-in
 > layouts and one theme. Customization, the editor and the single-file `.exe` are still to
 > come; the feature list below describes the full plan.
@@ -21,6 +25,27 @@ Planned features:
 - Several overlays at once, each with its own URL
 - Optional press history strip and keys-per-minute counter
 - Ships as a single Windows `.exe` with a tray icon. No Node install needed.
+
+## Examples
+
+Held keys and buttons light up; everything else stays dim. The overlay background is
+transparent in OBS (shown here on a dark backdrop).
+
+**WASD cluster** (480 × 324) is the one at the top of this page, with W, Shift and the left
+mouse button held.
+
+**Full keyboard** (1032 × 324), with Ctrl+C held:
+
+<img src="docs/images/overlay-keyboard.png" width="100%" alt="Full keyboard overlay with Ctrl and C held">
+
+**Mouse only** (132 × 204), with the right button held and the wheel scrolling down:
+
+<img src="docs/images/overlay-mouse.png" width="150" alt="Mouse-only overlay with the right button held and the lower half of the wheel lit">
+
+**Start page** at http://127.0.0.1:4646, listing each layout with a preview, its overlay URL
+and its OBS size:
+
+<img src="docs/images/start-page.png" width="720" alt="Start page with OBS setup steps and the WASD layout card">
 
 ## Privacy
 
@@ -119,6 +144,16 @@ Run the agent on its own:
 npm run agent -- serve          # live keyboard and mouse hook
 npm run agent -- serve --demo   # scripted input, no hook
 ```
+
+Build the single-file Windows exe (`apps/agent/dist/StreamInputOverlay.exe`):
+
+```sh
+npm run build:exe
+```
+
+It embeds the web pages and the input hook's native addon. Run it with no arguments to
+start the agent. Some managed (work) PCs block new unsigned executables by policy; that is
+expected until release builds are signed.
 
 With `npm run dev`, the pages are at http://127.0.0.1:5173. The debug page,
 http://127.0.0.1:5173/debug.html, shows exactly what the agent sends for a layout. It exists

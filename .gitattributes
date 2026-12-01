@@ -1,1 +1,5 @@
 * text=auto eol=lf
+
+# GitHub language stats: images and docs are not code
+docs/** linguist-documentation
+*.png binary

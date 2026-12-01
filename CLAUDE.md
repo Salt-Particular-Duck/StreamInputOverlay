@@ -11,6 +11,7 @@ and mouse input. See README.md for layout and usage.
 - `npm run format`: Prettier
 - `npm run dev`: agent + Vite dev server
 - `npm run agent -- serve [--demo]`: agent only; `--demo` plays scripted input with no hook
+- `npm run build:exe`: single-file exe via Node SEA (`apps/agent/scripts/build-exe.mjs`)
 
 ## Layout
 

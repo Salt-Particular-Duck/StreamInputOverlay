@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "build:exe": "npm run build && node apps/agent/scripts/build-exe.mjs"
   },
   "engines": {
     "node": ">=22"
