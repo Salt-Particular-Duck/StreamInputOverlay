@@ -11,7 +11,10 @@
   <body class="start">
     <header>
       <h1>StreamInputOverlay</h1>
-      <p class="lead">Pick a layout, copy its URL, and add it to OBS as a Browser source.</p>
+      <p class="lead">
+        Pick a layout, copy its URL, and add it to OBS as a Browser source. Customize a copy to
+        change its keys, labels and look.
+      </p>
     </header>
 
     <section class="setup">
@@ -35,7 +38,11 @@
     </section>
 
     <section>
-      <h2>Layouts</h2>
+      <div class="section-head">
+        <h2>Layouts</h2>
+        <a class="button" href="/editor.html">New layout</a>
+      </div>
+      <p id="layouts-notice" class="note warn" hidden></p>
       <div id="layouts" class="layouts"></div>
     </section>
 

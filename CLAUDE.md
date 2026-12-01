@@ -22,9 +22,17 @@ and mouse input. See README.md for layout and usage.
 - `apps/web`: Vite pages (plain TypeScript). The editor will use Preact.
   - `index.html`: start page (layout previews, overlay URLs, OBS steps). Never connects.
   - `overlay.html`: the OBS browser source. Shows only what is held right now.
+  - `editor.html` (`src/editor/`): Preact layout editor. Editing logic is pure functions in
+    `src/editor/model.ts` (tested); `main.tsx` is the UI. Its key presses are browser events.
   - `debug.html`: lists raw events. **Dev only**: keep it out of `SHIPPED_PAGES` in
     `vite.config.ts`; the agent also refuses it (`DEV_ONLY_PAGES`).
 - Key positions live in `packages/core/src/geometry.ts` (standard ANSI board, in key units).
+- Themes live in `packages/core/src/theme.ts`. Every theme value is validated (hex colours,
+  listed fonts, clamped numbers) before it becomes a CSS custom property; keep it that way.
+- Saved layouts: `apps/agent/src/layouts.ts`, one JSON file per layout in
+  `%LOCALAPPDATA%StreamInputOverlaylayouts` (`SIO_CONFIG_DIR` overrides). API:
+  `GET /api/layouts`, `GET|PUT|DELETE /api/layouts/<id>`. Writes need a loopback `Origin`.
+  Saving pushes a new `hello` to overlays showing that layout (live update).
 
 ## Privacy rules (the product depends on these)
 

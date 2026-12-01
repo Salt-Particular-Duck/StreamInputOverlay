@@ -7,8 +7,8 @@ A customizable OBS overlay that shows your keyboard and mouse input live on stre
 </p>
 
 > **Status: early development.** Version 0.1.0 ships as a single Windows `.exe` with three
-> built-in layouts and one theme. Customization and the layout editor are in progress; the
-> feature list below describes the full plan.
+> built-in layouts and one theme. The layout editor and themes are built and will ship in
+> 0.2.0; the feature list below describes the full plan.
 
 ## What it does
 
@@ -54,8 +54,9 @@ shortcut to `StreamInputOverlay.exe` in the folder that opens.
 Your OBS sources keep working because the overlay URLs stay the same.
 
 **Uninstall.** Close it, then delete the exe and the folder
-`%LOCALAPPDATA%\StreamInputOverlay` (it holds the keyboard-hook library written on first
-launch).
+`%LOCALAPPDATA%\StreamInputOverlay`. That folder holds the keyboard-hook library written on
+first launch and, from 0.2.0, your saved layouts (in `layouts\`), so back those up first if
+you want to keep them.
 
 ## Set it up in OBS
 
@@ -73,6 +74,28 @@ To run from source instead of the exe, see [Development](#development).
 
 Built-in layouts: `wasd` (WASD cluster), `keyboard` (full keyboard with arrows) and
 `mouse` (mouse only). All show mouse buttons and the scroll wheel.
+
+## Customize a layout
+
+_Coming in 0.2.0. To try it now, run from source (see [Development](#development))._
+
+On the start page, click **Customize a copy** on a built-in layout, or **New layout**. The
+editor opens with a live preview drawn exactly as OBS will show it.
+
+- **Keys.** Drag keys anywhere on the grid; arrow keys nudge the selected key (Shift for a
+  whole key) and Delete removes it. Add a key by clicking **Press a key to add it** and
+  pressing it, or pick one from the list. Give any key a custom label and size.
+- **Mouse.** Turn the buttons and scroll wheel on or off, and drag the mouse into place.
+- **Theme.** Start from a preset (Midnight blue, Light, Neon, Minimal), then change key and
+  pressed colours (with transparency), glow, corner radius, font, text size, animation
+  speed and overall size. **Export theme** saves it as a file; **Import theme** loads one.
+- **Try it.** Press keys while the editor is open to see them light up. This uses the
+  browser's own key events, not the input hook.
+
+Click **Save**. Each layout gets its own overlay URL, so you can run several overlays at
+once. Saving updates any OBS source already showing that layout straight away, with no
+refresh. Layouts are stored as JSON files in `%LOCALAPPDATA%\StreamInputOverlay\layouts`;
+they hold appearance settings only, never input.
 
 ## Examples
 

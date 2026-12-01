@@ -3,16 +3,19 @@
  * Holds only what is pressed right now; nothing is kept once a key is released.
  */
 import {
+  DEFAULT_THEME,
   DEFAULT_UNIT_PX,
   type InputEvent,
   keyLabel,
   type KeyRect,
   type Layout,
   placeLayout,
+  type Theme,
+  themeVars,
 } from "@sio/core";
 
 /** Space between keys, as a fraction of a key unit. */
-const GAP = 0.1;
+export const GAP = 0.1;
 /** Space around the whole overlay, in pixels. */
 export const OVERLAY_PADDING_PX = 8;
 /** How long a wheel notch stays lit. */
@@ -27,8 +30,19 @@ export interface OverlayView {
   height: number;
 }
 
+/** Pixels per key unit for a layout. */
+export const unitOf = (layout: Layout) => layout.unit ?? DEFAULT_UNIT_PX;
+
+/** The label drawn on a key: its custom label, or the standard one. */
+export const labelOf = (layout: Layout, key: string) => layout.labels?.[key] ?? keyLabel(key);
+
+/** Sets a theme's CSS custom properties on an element. Values are validated by parseTheme. */
+export function applyTheme(el: HTMLElement, theme: Theme = DEFAULT_THEME) {
+  for (const [name, value] of Object.entries(themeVars(theme))) el.style.setProperty(name, value);
+}
+
 /** Overlay size in pixels for a layout. Shown on the start page for the OBS source size. */
-export function overlaySizePx(layout: Layout, unit = DEFAULT_UNIT_PX) {
+export function overlaySizePx(layout: Layout, unit = unitOf(layout)) {
   const g = placeLayout(layout);
   const size = (units: number) =>
     Math.ceil(Math.max(0, units * unit - GAP * unit)) + 2 * OVERLAY_PADDING_PX;
@@ -53,7 +67,7 @@ function place(e: HTMLElement, r: KeyRect, unit: number) {
 export function createOverlayView(
   container: HTMLElement,
   layout: Layout,
-  unit = DEFAULT_UNIT_PX,
+  unit = unitOf(layout),
 ): OverlayView {
   const g = placeLayout(layout);
   const parts = new Map<string, HTMLElement>();
@@ -61,6 +75,7 @@ export function createOverlayView(
 
   container.replaceChildren();
   container.style.setProperty("--u", `${unit}px`);
+  applyTheme(container, layout.theme);
   const stage = el("stage", container);
   stage.style.width = `${Math.max(0, g.width * unit - GAP * unit)}px`;
   stage.style.height = `${Math.max(0, g.height * unit - GAP * unit)}px`;
@@ -68,7 +83,7 @@ export function createOverlayView(
   for (const k of g.keys) {
     const key = el("key", stage);
     place(key, k, unit);
-    const label = keyLabel(k.key);
+    const label = labelOf(layout, k.key);
     el(label.length > 3 ? "label small" : "label", key, label);
     key.title = k.key;
     parts.set(`key:${k.key}`, key);

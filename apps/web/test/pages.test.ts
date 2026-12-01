@@ -5,9 +5,9 @@ import { overlaySizePx } from "../src/overlay-view";
 import { SHIPPED_PAGES } from "../vite.config";
 
 describe("build", () => {
-  it("ships the start page and overlay, never the debug page", () => {
+  it("ships the start page, overlay and editor, never the debug page", () => {
     const files = Object.values(SHIPPED_PAGES).map((p) => basename(p));
-    expect(files.sort()).toEqual(["index.html", "overlay.html"]);
+    expect(files.sort()).toEqual(["editor.html", "index.html", "overlay.html"]);
     expect(files).not.toContain("debug.html");
   });
 });

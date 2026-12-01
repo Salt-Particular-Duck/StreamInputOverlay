@@ -12,6 +12,8 @@
   --key-glow-down: 0 0 calc(var(--u) * 0.3) rgb(77 163 255 / 0.6);
   --key-radius: calc(var(--u) * 0.14);
   --key-font: "Segoe UI", system-ui, sans-serif;
+  --key-font-size: calc(var(--u) * 0.34);
+  --key-font-weight: 600;
   --press-ms: 40ms;
   --release-ms: 160ms;
 }
@@ -50,7 +52,7 @@ body.overlay-page {
   border: 1px solid var(--key-border);
   border-radius: var(--key-radius);
   color: var(--key-text);
-  font: 600 calc(var(--u) * 0.34) / 1 var(--key-font);
+  font: var(--key-font-weight) var(--key-font-size) / 1 var(--key-font);
   transition:
     background var(--release-ms),
     border-color var(--release-ms),
@@ -58,8 +60,15 @@ body.overlay-page {
     color var(--release-ms);
 }
 
+.key .label {
+  max-width: 92%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+
 .key .label.small {
-  font-size: calc(var(--u) * 0.24);
+  font-size: calc(var(--key-font-size) * 0.7);
 }
 
 .key.down,

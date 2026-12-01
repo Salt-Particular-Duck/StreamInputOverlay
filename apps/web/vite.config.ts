@@ -10,9 +10,12 @@ const agent = `127.0.0.1:${process.env.SIO_PORT ?? 4646}`;
 export const SHIPPED_PAGES = {
   index: resolve(import.meta.dirname, "index.html"),
   overlay: resolve(import.meta.dirname, "overlay.html"),
+  editor: resolve(import.meta.dirname, "editor.html"),
 };
 
 export default defineConfig({
+  // The editor uses Preact through the automatic JSX runtime.
+  oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
   build: {
     rolldownOptions: { input: SHIPPED_PAGES },
   },

@@ -1,0 +1,376 @@
+/* Layout editor. Builds on start.css (page colours, buttons) and overlay.css (keys, mouse). */
+
+body.editor-page {
+  padding: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#app,
+.editor {
+  height: 100%;
+}
+
+.editor {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.editor-message {
+  max-width: 520px;
+  margin: 15vh auto;
+  text-align: center;
+}
+
+/* Header */
+
+.editor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #2c313a;
+  background: #15181d;
+}
+
+.editor-header .back {
+  align-self: center;
+  color: #a8aeb7;
+  text-decoration: none;
+}
+
+.editor-header .back:hover {
+  color: #e6e8eb;
+}
+
+.editor-header .name {
+  flex: 1 1 220px;
+}
+
+.editor-header .id {
+  flex: 0 1 220px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.header-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  width: 100%;
+  font-size: 13px;
+  color: #a8aeb7;
+}
+
+.header-info code {
+  color: #e6e8eb;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+/* Body: panels either side of the canvas */
+
+.editor-body {
+  display: grid;
+  grid-template-columns: 260px 1fr 280px;
+  min-height: 0;
+}
+
+.panel {
+  overflow-y: auto;
+  padding: 4px 16px 24px;
+  background: #15181d;
+}
+
+.panel:first-child {
+  border-right: 1px solid #2c313a;
+}
+
+.panel:last-child {
+  border-left: 1px solid #2c313a;
+}
+
+.panel section {
+  padding: 12px 0;
+  border-bottom: 1px solid #23272f;
+}
+
+.panel h2 {
+  margin: 4px 0 10px;
+}
+
+.panel h3 {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  color: #8b929c;
+}
+
+.muted {
+  color: #8b929c;
+  font-size: 13px;
+}
+
+.key-id code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #23272f;
+}
+
+/* Form controls */
+
+.field {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.field > span {
+  color: #a8aeb7;
+}
+
+.field output {
+  float: right;
+  color: #e6e8eb;
+  font-variant-numeric: tabular-nums;
+}
+
+.editor input:not([type]),
+.editor input[type="number"],
+.editor select {
+  min-width: 0;
+  padding: 7px 9px;
+  background: #0f1114;
+  color: #e6e8eb;
+  border: 1px solid #2c313a;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.editor input[readonly] {
+  color: #8b929c;
+}
+
+.editor input[aria-invalid="true"] {
+  border-color: #d0604f;
+}
+
+.editor input[type="range"] {
+  width: 100%;
+  accent-color: #4da3ff;
+}
+
+.wide {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 10px;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 14px;
+}
+
+.toggle input {
+  accent-color: #4da3ff;
+}
+
+.color-field {
+  display: grid;
+  grid-template-columns: 1fr 36px 72px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #a8aeb7;
+}
+
+.color-field input[type="color"] {
+  width: 36px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #2c313a;
+  border-radius: 6px;
+  background: none;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.button.danger,
+.link.danger {
+  color: #f08a7d;
+}
+
+.button.capturing {
+  background: #f0b46a;
+  color: #1a1206;
+  animation: pulse 1s infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    background: #ffd29a;
+  }
+}
+
+.link {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: #74b8ff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.button.file {
+  position: relative;
+  text-align: center;
+}
+
+.button.file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.status.saved {
+  color: #6fd697;
+}
+
+.status.error {
+  color: #f08a7d;
+}
+
+/* Theme presets: each button previews its own theme. */
+
+.presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.preset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: #0f1114;
+  color: #e6e8eb;
+  border: 1px solid #2c313a;
+  border-radius: 6px;
+  font:
+    13px "Segoe UI",
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+
+.preset:hover {
+  border-color: #4da3ff;
+}
+
+.preset .swatch {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 5px;
+  background: linear-gradient(135deg, var(--key-bg) 50%, var(--key-bg-down) 50%);
+  border: 1px solid var(--key-border);
+}
+
+/* Canvas */
+
+.canvas-wrap {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.canvas {
+  overflow: auto;
+  background-color: #1b1f27;
+  background-image:
+    linear-gradient(#262b35 1px, transparent 1px),
+    linear-gradient(90deg, #262b35 1px, transparent 1px);
+  background-size: var(--grid) var(--grid);
+  background-position: 8px 8px;
+  outline: none;
+}
+
+.canvas:focus-visible {
+  box-shadow: inset 0 0 0 2px #4da3ff;
+}
+
+.overlay.editing .key,
+.overlay.editing .mouse {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.overlay.editing .key:active,
+.overlay.editing .mouse:active {
+  cursor: grabbing;
+}
+
+.overlay.editing .selected {
+  outline: 2px dashed #f0b46a;
+  outline-offset: 3px;
+}
+
+.hint {
+  margin: 0;
+  padding: 8px 16px;
+  border-top: 1px solid #2c313a;
+  background: #15181d;
+  color: #8b929c;
+  font-size: 12px;
+}
+
+@media (max-width: 1000px) {
+  body.editor-page {
+    height: auto;
+    overflow: auto;
+  }
+
+  .editor-body {
+    grid-template-columns: 1fr;
+  }
+
+  .canvas {
+    height: 60vh;
+  }
+}
+
+/* The start page centres its header; the editor's spans the window. */
+body.editor-page header.editor-header {
+  max-width: none;
+  margin: 0;
+}
+
+.header-info .url {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}

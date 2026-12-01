@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { isSea } from "node:sea";
 import { fileURLToPath } from "node:url";
 import { AGENT_HOST, AGENT_VERSION, agentPort } from "./config";
+import { LayoutStore, layoutsDir } from "./layouts";
 import { AgentServer } from "./server";
 import { DemoSource, type InputSource } from "./source";
 import { DirStaticFiles, SeaStaticFiles, type StaticFiles } from "./static";
@@ -22,6 +23,7 @@ Options:
 
 Environment:
   SIO_PORT        Port to listen on (default 4646). Always bound to 127.0.0.1.
+  SIO_CONFIG_DIR  Folder for saved layouts (default %LOCALAPPDATA%\\StreamInputOverlay)
 `;
 
 /** Web pages: embedded in the exe, or apps/web/dist when run from source. */
@@ -41,7 +43,8 @@ function openBrowser(url: string) {
 async function serve(demo: boolean, open: boolean) {
   process.title = "StreamInputOverlay";
   const source: InputSource = demo ? new DemoSource() : new UiohookSource();
-  const server = new AgentServer({ port: agentPort(), source, pages: webPages() });
+  const layouts = new LayoutStore(layoutsDir());
+  const server = new AgentServer({ port: agentPort(), source, pages: webPages(), layouts });
 
   let port: number;
   try {

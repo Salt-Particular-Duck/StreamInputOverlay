@@ -6,21 +6,22 @@
  *   (blocks other websites and DNS-rebinding pages from reading input).
  * - Each client gets only the events its layout shows; everything else is dropped.
  * - Events are never stored or logged.
+ * - Layout writes (PUT/DELETE) need a loopback Origin header, so other websites cannot change
+ *   what an overlay shows.
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { extname } from "node:path";
 import {
   DEFAULT_LAYOUT_ID,
-  getPreset,
   type InputEvent,
   type Layout,
   layoutShows,
-  PRESETS,
   type ServerMessage,
   WS_PATH,
 } from "@sio/core";
 import { WebSocket, WebSocketServer } from "ws";
 import { AGENT_HOST, AGENT_VERSION } from "./config";
+import { LayoutError, LayoutStore, MAX_LAYOUT_BYTES } from "./layouts";
 import type { InputSource } from "./source";
 import { resolvePagePath, type StaticFiles } from "./static";
 
@@ -63,15 +64,53 @@ export interface AgentServerOptions {
   source: InputSource;
   /** Web pages to serve. Without them only the API and WebSocket are served. */
   pages?: StaticFiles;
+  /** Saved layouts. Without a store only the built-in presets are available. */
+  layouts?: LayoutStore;
+}
+
+/** A connected overlay: its layout can be swapped when the layout is saved. */
+interface Client {
+  setLayout(layout: Layout): void;
+  send(msg: ServerMessage): void;
+}
+
+/** Write requests must come from a loopback page, never from a missing or foreign Origin. */
+function isAllowedWrite(req: IncomingMessage): boolean {
+  const origin = req.headers.origin;
+  return isAllowedRequest(req) && origin !== undefined && isLoopback(origin, true);
+}
+
+function readJsonBody(req: IncomingMessage): Promise<unknown> {
+  return new Promise((resolveBody, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on("data", (c: Buffer) => {
+      size += c.length;
+      // Past the limit, keep reading but discard, so the client still gets a 413 reply.
+      if (size <= MAX_LAYOUT_BYTES) chunks.push(c);
+    });
+    req.on("end", () => {
+      if (size > MAX_LAYOUT_BYTES) return reject(new LayoutError(413, "Layout too large."));
+      try {
+        resolveBody(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+      } catch {
+        reject(new LayoutError(400, "Body is not valid JSON."));
+      }
+    });
+    req.on("error", reject);
+  });
 }
 
 export class AgentServer {
   private readonly http: Server;
   private readonly wss: WebSocketServer;
   private readonly opts: AgentServerOptions;
+  private readonly layouts: LayoutStore;
+  private readonly clients = new Map<string, Set<Client>>();
 
   constructor(opts: AgentServerOptions) {
     this.opts = opts;
+    this.layouts = opts.layouts ?? new LayoutStore(null);
     this.http = createServer((req, res) => void this.handleHttp(req, res));
     this.wss = new WebSocketServer({ noServer: true });
     this.http.on("upgrade", (req, socket, head) => {
@@ -80,7 +119,7 @@ export class AgentServer {
         socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
         return;
       }
-      this.wss.handleUpgrade(req, socket, head, (ws) => this.onClient(ws, url));
+      this.wss.handleUpgrade(req, socket, head, (ws) => void this.onClient(ws, url));
     });
   }
 
@@ -100,22 +139,97 @@ export class AgentServer {
     return new Promise((r) => this.http.close(() => r()));
   }
 
-  private onClient(ws: WebSocket, url: URL) {
+  private async onClient(ws: WebSocket, url: URL) {
     const send = (msg: ServerMessage) => {
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
     };
     const layoutId = url.searchParams.get("layout") ?? DEFAULT_LAYOUT_ID;
-    const layout = getPreset(layoutId);
+    const layout = await this.layouts.get(layoutId);
     if (!layout) {
       send({ type: "error", message: `Unknown layout "${layoutId}"` });
       ws.close(4004, "unknown layout");
       return;
     }
-    send({ type: "hello", agentVersion: AGENT_VERSION, layout });
 
-    const unsubscribe = this.opts.source.onInput(createClientFilter(layout, send));
-    ws.on("close", unsubscribe);
-    ws.on("error", unsubscribe);
+    let unsubscribe = () => {};
+    const client: Client = {
+      send,
+      setLayout: (next) => {
+        unsubscribe();
+        unsubscribe = this.opts.source.onInput(createClientFilter(next, send));
+        send({ type: "hello", agentVersion: AGENT_VERSION, layout: next });
+      },
+    };
+    client.setLayout(layout);
+    const group = this.clients.get(layoutId) ?? new Set<Client>();
+    group.add(client);
+    this.clients.set(layoutId, group);
+
+    const cleanup = () => {
+      unsubscribe();
+      group.delete(client);
+      if (!group.size) this.clients.delete(layoutId);
+    };
+    ws.on("close", cleanup);
+    ws.on("error", cleanup);
+  }
+
+  /** Number of overlays currently showing a layout. */
+  clientCount(layoutId: string): number {
+    return this.clients.get(layoutId)?.size ?? 0;
+  }
+
+  private json(res: ServerResponse, status: number, body: unknown) {
+    res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(JSON.stringify(body));
+  }
+
+  /** GET, PUT and DELETE for /api/layouts and /api/layouts/<id>. */
+  private async handleLayouts(req: IncomingMessage, res: ServerResponse, path: string) {
+    if (path === "/api/layouts") {
+      if (req.method !== "GET") return this.json(res, 405, { error: "Method not allowed." });
+      return this.json(res, 200, await this.layouts.list());
+    }
+    try {
+      let id: string;
+      try {
+        id = decodeURIComponent(path.slice("/api/layouts/".length));
+      } catch {
+        throw new LayoutError(400, "Invalid layout id.");
+      }
+      switch (req.method) {
+        case "GET": {
+          const layout = await this.layouts.get(id);
+          return layout
+            ? this.json(res, 200, layout)
+            : this.json(res, 404, { error: "No such layout." });
+        }
+        case "PUT": {
+          if (!isAllowedWrite(req)) return this.json(res, 403, { error: "Forbidden." });
+          if (!req.headers["content-type"]?.startsWith("application/json")) {
+            return this.json(res, 415, { error: "Send JSON." });
+          }
+          const saved = await this.layouts.save(id, await readJsonBody(req));
+          // Live update: overlays showing this layout redraw at once.
+          for (const c of this.clients.get(id) ?? []) c.setLayout(saved);
+          return this.json(res, 200, saved);
+        }
+        case "DELETE": {
+          if (!isAllowedWrite(req)) return this.json(res, 403, { error: "Forbidden." });
+          await this.layouts.remove(id);
+          for (const c of this.clients.get(id) ?? []) {
+            c.send({ type: "error", message: `Layout "${id}" was deleted.` });
+          }
+          res.writeHead(204);
+          return res.end();
+        }
+        default:
+          return this.json(res, 405, { error: "Method not allowed." });
+      }
+    } catch (err) {
+      if (err instanceof LayoutError) return this.json(res, err.status, { error: err.message });
+      return this.json(res, 500, { error: "Could not complete the request." });
+    }
   }
 
   private async handleHttp(req: IncomingMessage, res: ServerResponse) {
@@ -124,9 +238,12 @@ export class AgentServer {
       return res.end();
     }
     const url = new URL(req.url ?? "/", "http://localhost");
-    if (url.pathname === "/api/layouts") {
-      res.writeHead(200, { "content-type": "application/json" });
-      return res.end(JSON.stringify(PRESETS));
+    if (url.pathname === "/api/layouts" || url.pathname.startsWith("/api/layouts/")) {
+      return this.handleLayouts(req, res, url.pathname);
+    }
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      res.writeHead(405);
+      return res.end();
     }
 
     const pages = this.opts.pages;

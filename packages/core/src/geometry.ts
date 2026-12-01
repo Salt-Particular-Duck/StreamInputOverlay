@@ -93,24 +93,44 @@ export interface OverlayGeometry {
   height: number;
 }
 
+export const showsMouse = (layout: Layout) =>
+  layout.mouse.buttons || layout.mouse.wheel || layout.mouse.movement;
+
 /**
- * Places a layout's keys and mouse. Keys with no standard position are laid out in an
- * extra row under the others, so an unknown key is still shown rather than dropped.
+ * Places a layout's keys and mouse. A key uses its custom placement if it has one, otherwise
+ * its standard keyboard position. Keys with neither are laid out in an extra row under the
+ * others, so an unknown key is still shown rather than dropped. Everything is shifted so the
+ * top-left item starts at 0,0.
  */
 export function placeLayout(layout: Layout): OverlayGeometry {
   const known: PlacedKey[] = [];
   const unknown: KeyId[] = [];
   for (const key of layout.keys) {
-    const r = keyRect(key);
-    if (r) known.push({ key, ...r, w: layout.widths?.[key] ?? r.w });
+    const placed = layout.placements?.[key];
+    const r = placed ?? keyRect(key);
+    if (placed) known.push({ key, ...placed });
+    else if (r) known.push({ key, ...r, w: layout.widths?.[key] ?? r.w });
     else unknown.push(key);
   }
 
-  const minX = known.length ? Math.min(...known.map((k) => k.x)) : 0;
-  const minY = known.length ? Math.min(...known.map((k) => k.y)) : 0;
+  const hasMouse = showsMouse(layout);
+  const { x: mx, y: my } = layout.mouse;
+  const fixedMouse = hasMouse && mx !== undefined && my !== undefined ? { x: mx, y: my } : null;
+
+  const xs = [...known.map((k) => k.x), ...(fixedMouse ? [fixedMouse.x] : [])];
+  const ys = [...known.map((k) => k.y), ...(fixedMouse ? [fixedMouse.y] : [])];
+  const minX = xs.length ? Math.min(...xs) : 0;
+  const minY = ys.length ? Math.min(...ys) : 0;
   const keys = known.map((k) => ({ ...k, x: k.x - minX, y: k.y - minY }));
   let width = known.length ? Math.max(...keys.map((k) => k.x + k.w)) : 0;
   let height = known.length ? Math.max(...keys.map((k) => k.y + k.h)) : 0;
+
+  let mouse: KeyRect | null = null;
+  if (fixedMouse) {
+    mouse = { x: fixedMouse.x - minX, y: fixedMouse.y - minY, ...MOUSE_SIZE };
+    width = Math.max(width, mouse.x + mouse.w);
+    height = Math.max(height, mouse.y + mouse.h);
+  }
 
   if (unknown.length) {
     const y = height ? height + 0.5 : 0;
@@ -119,9 +139,7 @@ export function placeLayout(layout: Layout): OverlayGeometry {
     height = y + 1;
   }
 
-  const showsMouse = layout.mouse.buttons || layout.mouse.wheel || layout.mouse.movement;
-  let mouse: KeyRect | null = null;
-  if (showsMouse) {
+  if (hasMouse && !fixedMouse) {
     const x = width ? width + MOUSE_GAP : 0;
     // Bottom-align the mouse with the keys so it sits beside the WASD hand.
     const y = Math.max(0, height - MOUSE_SIZE.h);
@@ -131,4 +149,35 @@ export function placeLayout(layout: Layout): OverlayGeometry {
   }
 
   return { keys, mouse, width, height };
+}
+
+/**
+ * A copy of a layout with every key and the mouse given an explicit placement, so it can be
+ * edited freely. Standard positions are kept exactly as they were drawn.
+ */
+export function toEditable(layout: Layout, id: string, name: string): Layout {
+  const g = placeLayout(layout);
+  const placements: Record<KeyId, KeyRect> = {};
+  for (const k of g.keys) placements[k.key] = { x: k.x, y: k.y, w: k.w, h: k.h };
+  const { widths: _widths, ...rest } = layout;
+  return {
+    ...rest,
+    id,
+    name,
+    keys: [...layout.keys],
+    ...(g.keys.length ? { placements } : {}),
+    ...(layout.labels ? { labels: { ...layout.labels } } : {}),
+    mouse: g.mouse
+      ? { ...layout.mouse, x: g.mouse.x, y: g.mouse.y }
+      : {
+          buttons: layout.mouse.buttons,
+          wheel: layout.mouse.wheel,
+          movement: layout.mouse.movement,
+        },
+  };
+}
+
+/** Every key with a standard keyboard position, in keyboard order (rows, then left to right). */
+export function standardKeys(): KeyId[] {
+  return [...GEOMETRY.entries()].sort(([, a], [, b]) => a.y - b.y || a.x - b.x).map(([key]) => key);
 }
