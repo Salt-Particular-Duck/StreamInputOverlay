@@ -3,3 +3,4 @@
 # GitHub language stats: images and docs are not code
 docs/** linguist-documentation
 *.png binary
+third_party/** linguist-vendored

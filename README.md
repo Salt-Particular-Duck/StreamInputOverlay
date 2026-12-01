@@ -145,15 +145,25 @@ npm run agent -- serve          # live keyboard and mouse hook
 npm run agent -- serve --demo   # scripted input, no hook
 ```
 
-Build the single-file Windows exe (`apps/agent/dist/StreamInputOverlay.exe`):
+Build the single-file Windows exe, or a full release:
 
 ```sh
-npm run build:exe
+npm run build:exe   # apps/agent/dist/StreamInputOverlay.exe
+npm run release     # typecheck, test, build, then package into release/
 ```
 
-It embeds the web pages and the input hook's native addon. Run it with no arguments to
-start the agent. Some managed (work) PCs block new unsigned executables by policy; that is
-expected until release builds are signed.
+The exe embeds the web pages and the input hook's native addon, carries its own name,
+version and icon, and has Node's original signature removed (it would be invalid after
+modification). Double-clicking it starts the agent and opens the start page.
+
+`npm run release` writes `release/StreamInputOverlay-<version>-win-x64/` and a matching
+`.zip`: the exe, a plain-text user guide, `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt`
+(generated from what was bundled) and the licence texts, plus `SHA256SUMS.txt`. The version
+comes from the root `package.json` and must match `AGENT_VERSION`. Updating Node.js means
+updating `third_party/licenses/Node.js-LICENSE.txt` too; the release script checks this.
+
+Release builds are not code-signed yet. Windows SmartScreen will warn on download, and some
+managed (work) PCs block new unsigned executables entirely.
 
 With `npm run dev`, the pages are at http://127.0.0.1:5173. The debug page,
 http://127.0.0.1:5173/debug.html, shows exactly what the agent sends for a layout. It exists

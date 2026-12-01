@@ -1,5 +1,6 @@
 {
   "name": "streaminputoverlay",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -15,7 +16,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "build:exe": "npm run build && node apps/agent/scripts/build-exe.mjs"
+    "build:exe": "npm run build && node apps/agent/scripts/build-exe.mjs",
+    "release": "npm run typecheck && npm test && npm run build:exe && node apps/agent/scripts/release.mjs"
   },
   "engines": {
     "node": ">=22"

@@ -12,6 +12,8 @@ and mouse input. See README.md for layout and usage.
 - `npm run dev`: agent + Vite dev server
 - `npm run agent -- serve [--demo]`: agent only; `--demo` plays scripted input with no hook
 - `npm run build:exe`: single-file exe via Node SEA (`apps/agent/scripts/build-exe.mjs`)
+- `npm run release`: typecheck, test, build the exe, then package `release/` (zip, notices, checksums)
+- `node apps/agent/scripts/make-icon.mjs`: re-render `apps/agent/assets/icon.ico` after editing `icon.svg`
 
 ## Layout
 
@@ -46,3 +48,11 @@ The agent reads global input, so it must never look or act like a keylogger.
 - Code must stay erasable TypeScript (`erasableSyntaxOnly`): no enums, namespaces or
   constructor parameter properties.
 - Windows is the only target platform for now. The release is a single `.exe`.
+
+## Release rules
+
+- Bump the version in the root `package.json` and `AGENT_VERSION` together; the build checks.
+- Shipped third-party licences live in `third_party/licenses/`. libuiohook (inside the
+  uiohook-napi addon) is LGPL-3.0: keep the native addon a separate, replaceable file under
+  `%LOCALAPPDATA%\StreamInputOverlay\native` rather than linking it into anything else.
+- Never ship a modified exe that still carries Node's original signature.

@@ -1,11 +1,23 @@
 // Builds the single-file Windows exe: bundles the agent, embeds the web pages and the
-// uiohook native addon as assets, and runs `node --build-sea`.
+// uiohook native addon as assets, and runs `node --build-sea` on a prepared copy of node.exe
+// (Node's signature removed, our name, version and icon set).
 // Run via `npm run build:exe` from the repo root (it builds the web pages first).
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { rcedit } from "rcedit";
+import { peInfo, stripSignature } from "./pe.mjs";
 
 const agentDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = resolve(agentDir, "../..");
@@ -14,11 +26,18 @@ const outDir = join(agentDir, "dist");
 const exe = join(outDir, "StreamInputOverlay.exe");
 const nativeAddon = join(repo, "node_modules/uiohook-napi/prebuilds/win32-x64/uiohook-napi.node");
 
-// Must match the dev-only list in src/static.ts and the asset names in src/native.ts.
+// Must match the dev-only list in src/static.ts and the asset name in src/native.ts.
 const DEV_ONLY_PAGES = ["debug.html"];
 const NATIVE_ASSET = "native/uiohook-napi.node";
 
+export const version = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")).version;
+
 if (process.platform !== "win32") throw new Error("The exe is built on Windows only.");
+// The version shown by the agent must match the release version.
+const configSrc = readFileSync(join(agentDir, "src/config.ts"), "utf8");
+if (!configSrc.includes(`AGENT_VERSION = "${version}"`)) {
+  throw new Error(`AGENT_VERSION in apps/agent/src/config.ts must be "${version}".`);
+}
 if (!existsSync(join(webDist, "index.html"))) {
   throw new Error("apps/web/dist is missing. Run `npm run build` first.");
 }
@@ -27,9 +46,10 @@ if (!existsSync(nativeAddon)) throw new Error(`Native addon not found: ${nativeA
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
-// 1. Bundle the agent into one CommonJS file.
+// 1. Bundle the agent into one CommonJS file. The metafile lists what was bundled, for the
+//    third-party notices.
 const main = join(outDir, "agent.cjs");
-await build({
+const result = await build({
   entryPoints: [join(agentDir, "src/cli.ts")],
   outfile: main,
   bundle: true,
@@ -38,6 +58,7 @@ await build({
   target: "node22",
   legalComments: "none",
   logLevel: "warning",
+  metafile: true,
   // import.meta.url is only used when running from source, never inside the exe.
   logOverride: { "empty-import-meta": "silent" },
   plugins: [
@@ -51,6 +72,7 @@ await build({
     },
   ],
 });
+writeFileSync(join(outDir, "meta.json"), JSON.stringify(result.metafile));
 
 // 2. Collect assets: every built web file, plus the native addon.
 const assets = { [NATIVE_ASSET]: nativeAddon };
@@ -69,17 +91,53 @@ const walk = (dir) => {
 };
 walk(webDist);
 
-// 3. Build the exe.
+// 3. Prepare the base executable: a copy of node.exe without Node's signature (it would be
+//    invalid once modified, which looks like tampering) and with our own details and icon.
+const base = join(outDir, "node-base.exe");
+copyFileSync(process.execPath, base);
+writeFileSync(base, stripSignature(readFileSync(base)));
+const fileVersion = `${version}.0`;
+await rcedit(base, {
+  icon: join(agentDir, "assets/icon.ico"),
+  "file-version": fileVersion,
+  "product-version": fileVersion,
+  "version-string": {
+    FileDescription: "StreamInputOverlay",
+    ProductName: "StreamInputOverlay",
+    CompanyName: "Salt-Particular-Duck",
+    LegalCopyright: "Copyright (c) 2026 Salt-Particular-Duck. MIT License.",
+    OriginalFilename: "StreamInputOverlay.exe",
+    InternalName: "StreamInputOverlay",
+  },
+});
+
+// 4. Build the exe from the prepared base.
 const config = join(outDir, "sea-config.json");
 writeFileSync(
   config,
   JSON.stringify(
-    { main, output: exe, disableExperimentalSEAWarning: true, useCodeCache: false, assets },
+    {
+      main,
+      output: exe,
+      executable: base,
+      disableExperimentalSEAWarning: true,
+      useCodeCache: false,
+      assets,
+    },
     null,
     2,
   ),
 );
 execFileSync(process.execPath, ["--build-sea", config], { stdio: "inherit" });
+rmSync(base);
 
+// 5. Check the result.
+const info = peInfo(readFileSync(exe));
+if (info.signatureBytes !== 0) throw new Error("The exe still carries a signature table.");
+if (info.fileDescription !== "StreamInputOverlay") {
+  throw new Error(`Unexpected FileDescription "${info.fileDescription}".`);
+}
 const mb = (statSync(exe).size / 1024 / 1024).toFixed(1);
-console.log(`\nBuilt ${relative(repo, exe)} (${mb} MB) with ${Object.keys(assets).length} assets.`);
+console.log(
+  `\nBuilt ${relative(repo, exe)} ${version} (${mb} MB, ${Object.keys(assets).length} assets, unsigned).`,
+);
