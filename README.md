@@ -7,8 +7,8 @@ A customizable OBS overlay that shows your keyboard and mouse input live on stre
 </p>
 
 > **Status: early development.** Version 0.2.0 ships as a single Windows `.exe` with a
-> layout editor, themes and mouse movement direction. The feature list below describes the
-> full plan.
+> layout editor, themes and mouse movement direction. See the [Roadmap](#roadmap) for
+> what's next.
 
 ## What it does
 
@@ -16,15 +16,15 @@ StreamInputOverlay runs a small agent on your PC that listens for key presses an
 buttons, and a web page that draws them. You add that page to OBS as a browser source,
 so viewers see exactly what you press. It is built for gameplay, tutorials and speedruns.
 
-Planned features:
+Features:
 
-- Keyboard layouts: full keyboard, WASD cluster, compact, mouse only, or your own key placement
+- Layouts: full keyboard, WASD cluster, mouse only, or your own key placement
 - Mouse buttons, scroll wheel and optional movement direction (off by default)
-- Themes: colours, fonts, borders, opacity, icons and press animations
+- Themes: colours with transparency, glow, corner radius, fonts and press animations, with
+  export and import
 - A browser-based layout editor with live preview
-- Several overlays at once, each with its own URL
-- Optional press history strip and keys-per-minute counter
-- Ships as a single Windows `.exe` with a tray icon. No Node install needed.
+- Several overlays at once, each with its own URL, updating live in OBS when you save
+- Ships as a single Windows `.exe`. No Node install needed.
 
 ## Install
 
@@ -227,14 +227,25 @@ in development only: the build leaves it out and the agent refuses to serve it. 
 
 ## Roadmap
 
-1. **Foundation**: monorepo, shared event types, agent with input hook and WebSocket, a debug
-   page, and a test `.exe` build checked against antivirus tools.
-2. **First overlay**: WASD and full-keyboard presets, mouse buttons and scroll, a default
-   theme, OBS setup guide.
-3. **Customization**: JSON layout files, theme settings, multiple overlays by URL.
-4. **Editor**: drag-and-drop layout editor with live preview and theme export.
-5. **Release**: tray app, pause hotkey and auto-pause, signed single-file Windows build,
-   press history and keys-per-minute counter.
+**Done**
+
+- **0.1.0: foundation and first overlay.** Agent with the input hook and local WebSocket
+  server, WASD, full-keyboard and mouse-only layouts, default theme, OBS setup on the start
+  page, and a single-file Windows `.exe` (Defender scan clean).
+- **0.2.0: customization and editor.** Saved layouts with their own overlay URLs and live
+  updates in OBS, a drag-and-drop layout editor, themes with presets, export and import, and
+  optional mouse movement direction.
+
+**Next**
+
+1. **Real-world testing.** Run the exe on a clean PC and in games, especially movement
+   direction in shooters that lock the cursor.
+2. **Tray app and controls.** Run in the system tray instead of a console window, with a
+   pause hotkey, auto-pause when chosen apps (such as a password manager) have focus, and an
+   indicator showing when capture is live.
+3. **More to show.** Optional press history strip, keys-per-minute counter, and a compact
+   layout preset.
+4. **Signed releases.** Code-sign the exe so SmartScreen and managed PCs trust it.
 
 ## License
 
