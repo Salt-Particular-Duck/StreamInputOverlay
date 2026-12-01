@@ -6,9 +6,9 @@ A customizable OBS overlay that shows your keyboard and mouse input live on stre
   <img src="docs/images/overlay-wasd.png" width="480" alt="WASD overlay with W, Shift and the left mouse button held down">
 </p>
 
-> **Status: early development.** The agent and the OBS overlay work with three built-in
-> layouts and one theme. Customization, the editor and the single-file `.exe` are still to
-> come; the feature list below describes the full plan.
+> **Status: early development.** Version 0.1.0 ships as a single Windows `.exe` with three
+> built-in layouts and one theme. Customization and the layout editor are in progress; the
+> feature list below describes the full plan.
 
 ## What it does
 
@@ -25,6 +25,54 @@ Planned features:
 - Several overlays at once, each with its own URL
 - Optional press history strip and keys-per-minute counter
 - Ships as a single Windows `.exe` with a tray icon. No Node install needed.
+
+## Install
+
+StreamInputOverlay is a single portable `.exe`: there is no setup wizard and nothing to
+install alongside it. Requires Windows 10 or 11 (64-bit).
+
+1. Download `StreamInputOverlay-<version>-win-x64.zip` from the
+   [latest release](https://github.com/Salt-Particular-Duck/StreamInputOverlay/releases/latest).
+2. Unzip it to a folder you'll keep, such as `Documents\StreamInputOverlay`.
+3. Double-click `StreamInputOverlay.exe`. A console window opens and your browser opens the
+   start page at http://127.0.0.1:4646. Keep the window open while you stream.
+
+**"Windows protected your PC".** Release builds are not code-signed yet, so SmartScreen may
+warn the first time. Click **More info**, then **Run anyway**. Some work or school PCs block
+unsigned programs entirely; that is a policy on that PC, not a problem with the file.
+
+**Check your download (optional).** Compare the hash with `SHA256SUMS.txt` from the release:
+
+```
+certutil -hashfile StreamInputOverlay-<version>-win-x64.zip SHA256
+```
+
+**Start it with Windows (optional).** Press `Win + R`, type `shell:startup`, and put a
+shortcut to `StreamInputOverlay.exe` in the folder that opens.
+
+**Update.** Close StreamInputOverlay, then replace the exe with the one from the new release.
+Your OBS sources keep working because the overlay URLs stay the same.
+
+**Uninstall.** Close it, then delete the exe and the folder
+`%LOCALAPPDATA%\StreamInputOverlay` (it holds the keyboard-hook library written on first
+launch).
+
+## Set it up in OBS
+
+1. With StreamInputOverlay running, open http://127.0.0.1:4646. The start page lists each
+   layout with a preview, its overlay URL and its size.
+2. Click **Copy URL** for a layout, for example
+   `http://127.0.0.1:4646/overlay.html?layout=wasd`.
+3. In OBS, click **+** under Sources, choose **Browser**, and paste the URL.
+4. Set the width and height to the size shown for that layout (WASD cluster: 480 × 324).
+
+The overlay has a transparent background, dims while StreamInputOverlay is closed, and
+reconnects on its own when it comes back, so the OBS source never needs refreshing.
+
+To run from source instead of the exe, see [Development](#development).
+
+Built-in layouts: `wasd` (WASD cluster), `keyboard` (full keyboard with arrows) and
+`mouse` (mouse only). All show mouse buttons and the scroll wheel.
 
 ## Examples
 
@@ -59,8 +107,9 @@ data:
   arrive.
 - **Nothing leaves your PC.** The agent listens on `127.0.0.1` only and makes no outbound
   connections. No telemetry, no update checks that send data.
-- **You stay in control.** A pause hotkey, auto-pause when chosen apps (such as a password
-  manager) have focus, and a tray icon that shows when capture is live.
+- **You stay in control (planned).** A pause hotkey, auto-pause when chosen apps (such as a
+  password manager) have focus, and a tray icon that shows when capture is live. For now,
+  close the console window to stop capture.
 
 The source is open so anyone can check what the hook does. Release builds will be signed.
 
@@ -78,28 +127,6 @@ Keyboard and mouse
 │  Local server (127.0.0.1)        │ ────▶  Overlay page (OBS browser source)
 └──────────────────────────────────┘  WebSocket
 ```
-
-## Using it in OBS
-
-Until the `.exe` ships, run it from source (see [Development](#development)):
-
-```sh
-npm install
-npm run build
-npm run agent -- serve
-```
-
-1. Open http://127.0.0.1:4646. The start page lists each layout with a preview, its overlay
-   URL and its size.
-2. Copy the URL for a layout, for example `http://127.0.0.1:4646/overlay.html?layout=wasd`.
-3. In OBS, add a **Browser** source and paste the URL.
-4. Set the width and height to the size shown for that layout (WASD cluster: 480 × 324).
-
-The overlay has a transparent background, dims while the agent is not running, and
-reconnects on its own when it comes back.
-
-Built-in layouts: `wasd` (WASD cluster), `keyboard` (full keyboard with arrows) and
-`mouse` (mouse only). All show mouse buttons and the scroll wheel.
 
 ## Tech stack
 
