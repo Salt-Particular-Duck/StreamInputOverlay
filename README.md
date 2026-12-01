@@ -6,9 +6,9 @@ A customizable OBS overlay that shows your keyboard and mouse input live on stre
   <img src="docs/images/overlay-wasd.png" width="480" alt="WASD overlay with W, Shift and the left mouse button held down">
 </p>
 
-> **Status: early development.** Version 0.1.0 ships as a single Windows `.exe` with three
-> built-in layouts and one theme. The layout editor and themes are built and will ship in
-> 0.2.0; the feature list below describes the full plan.
+> **Status: early development.** Version 0.2.0 ships as a single Windows `.exe` with a
+> layout editor, themes and mouse movement direction. The feature list below describes the
+> full plan.
 
 ## What it does
 
@@ -55,7 +55,7 @@ Your OBS sources keep working because the overlay URLs stay the same.
 
 **Uninstall.** Close it, then delete the exe and the folder
 `%LOCALAPPDATA%\StreamInputOverlay`. That folder holds the keyboard-hook library written on
-first launch and, from 0.2.0, your saved layouts (in `layouts\`), so back those up first if
+first launch and your saved layouts (in `layouts\`), so back those up first if
 you want to keep them.
 
 ## Set it up in OBS
@@ -77,7 +77,7 @@ Built-in layouts: `wasd` (WASD cluster), `keyboard` (full keyboard with arrows) 
 
 ## Customize a layout
 
-_Coming in 0.2.0. To try it now, run from source (see [Development](#development))._
+<img src="docs/images/editor.png" width="100%" alt="Layout editor: keys on a grid in the middle, key and mouse settings on the left, theme settings on the right">
 
 On the start page, click **Customize a copy** on a built-in layout, or **New layout**. The
 editor opens with a live preview drawn exactly as OBS will show it.

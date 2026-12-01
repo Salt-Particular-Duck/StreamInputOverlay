@@ -95,6 +95,14 @@ GETTING STARTED
 The overlay is transparent, dims while StreamInputOverlay is closed, and reconnects by
 itself when you start it again.
 
+CUSTOMIZE
+On the start page, click "Customize a copy" on a layout, or "New layout". In the editor:
+- Drag keys to move them, press a key to add it, give keys custom labels and sizes.
+- Turn the mouse buttons, scroll wheel and movement direction on or off.
+- Pick a theme (colours, glow, font, animation) and export or import it as a file.
+Click Save. Each layout gets its own overlay URL, and OBS sources showing it update at
+once. Movement direction may be jumpy in games that lock the cursor, such as shooters.
+
 "WINDOWS PROTECTED YOUR PC"
 This build is not code-signed yet, so Windows SmartScreen may warn about it. Click
 "More info", then "Run anyway". Some work or school PCs block unsigned programs
@@ -108,6 +116,7 @@ StreamInputOverlay reads keyboard and mouse input only to show it in your overla
 - Nothing is stored: no logs or history of what you press.
 - Only keys your overlay shows leave the input hook. Events carry key names (KeyW),
   never typed characters.
+- Mouse movement is sent as direction and distance only, never your cursor position.
 - Nothing leaves your PC. It listens on 127.0.0.1 only, makes no internet connections,
   and refuses requests from other websites.
 
@@ -116,8 +125,12 @@ OPTIONS (command line)
   StreamInputOverlay.exe --help     all options
   set SIO_PORT=5000                 use another port
 
+UPDATE
+Close StreamInputOverlay and replace the exe. Your saved layouts and OBS URLs are kept.
+
 UNINSTALL
 Delete StreamInputOverlay.exe and the folder %LOCALAPPDATA%\\StreamInputOverlay.
+Your saved layouts are in its "layouts" folder; back them up first to keep them.
 
 Source and issues: https://github.com/Salt-Particular-Duck/StreamInputOverlay
 Licence: MIT (LICENSE.txt). Third-party notices: THIRD-PARTY-NOTICES.txt.
