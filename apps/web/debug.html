@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StreamInputOverlay · Debug (dev only)</title>
+    <link rel="stylesheet" href="/src/debug.css" />
+  </head>
+  <body>
+    <header>
+      <h1>StreamInputOverlay <span>debug</span></h1>
+      <label>
+        Layout
+        <select id="layout"></select>
+      </label>
+      <span id="status" class="status">connecting…</span>
+    </header>
+    <main>
+      <section>
+        <h2>Keys</h2>
+        <div id="keys" class="chips"></div>
+      </section>
+      <section>
+        <h2>Mouse</h2>
+        <div id="mouse" class="chips"></div>
+      </section>
+      <section>
+        <h2>Recent events</h2>
+        <p class="note">Shown only in this page and cleared on reload. Nothing is saved.</p>
+        <ol id="log" class="log"></ol>
+      </section>
+    </main>
+    <script type="module" src="/src/debug.ts"></script>
+  </body>
+</html>

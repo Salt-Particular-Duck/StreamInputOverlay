@@ -1,0 +1,120 @@
+/**
+ * The real global input hook, via uiohook-napi.
+ *
+ * This module only ever *reads* input. Never call uiohook's keyTap or keyToggle: sending input
+ * would make the agent look like (and be) something other than a display tool.
+ */
+import type { InputEvent, KeyId, MouseButton } from "@sio/core";
+import { InputSource } from "./source";
+
+/** uiohook key names that differ from the W3C `KeyboardEvent.code` name. */
+const RENAMES: Record<string, KeyId> = {
+  Ctrl: "ControlLeft",
+  CtrlRight: "ControlRight",
+  Alt: "AltLeft",
+  AltRight: "AltRight",
+  Shift: "ShiftLeft",
+  ShiftRight: "ShiftRight",
+  Meta: "MetaLeft",
+  MetaRight: "MetaRight",
+  // Numpad keys with Num Lock off report as navigation keys; show them as the numpad key.
+  NumpadInsert: "Numpad0",
+  NumpadEnd: "Numpad1",
+  NumpadArrowDown: "Numpad2",
+  NumpadPageDown: "Numpad3",
+  NumpadArrowLeft: "Numpad4",
+  NumpadArrowRight: "Numpad6",
+  NumpadHome: "Numpad7",
+  NumpadArrowUp: "Numpad8",
+  NumpadPageUp: "Numpad9",
+  NumpadDelete: "NumpadDecimal",
+};
+
+/** Converts uiohook's key name table (`UiohookKey`) to a keycode → key ID map. */
+export function buildKeymap(uiohookKeys: Readonly<Record<string, number>>): Map<number, KeyId> {
+  const map = new Map<number, KeyId>();
+  for (const [name, code] of Object.entries(uiohookKeys)) {
+    if (typeof code !== "number") continue;
+    let id = RENAMES[name];
+    if (!id) {
+      if (/^[A-Z]$/.test(name)) id = `Key${name}`;
+      else if (/^[0-9]$/.test(name)) id = `Digit${name}`;
+      else id = name;
+    }
+    map.set(code, id);
+  }
+  return map;
+}
+
+/** libuiohook button numbers. */
+const BUTTONS: Record<number, MouseButton> = {
+  1: "left",
+  2: "right",
+  3: "middle",
+  4: "back",
+  5: "forward",
+};
+
+const WHEEL_VERTICAL = 3;
+const WHEEL_HORIZONTAL = 4;
+
+/** Minimal shapes of the uiohook events we read. */
+export interface RawKey {
+  keycode: number;
+}
+export interface RawMouse {
+  button: unknown;
+  x: number;
+  y: number;
+}
+export interface RawWheel {
+  direction: number;
+  rotation: number;
+}
+
+export function convertKey(keymap: Map<number, KeyId>, e: RawKey, down: boolean, t: number) {
+  const key = keymap.get(e.keycode);
+  return key ? ({ kind: "key", key, down, t } satisfies InputEvent) : null;
+}
+
+export function convertButton(e: RawMouse, down: boolean, t: number) {
+  const button = typeof e.button === "number" ? BUTTONS[e.button] : undefined;
+  return button ? ({ kind: "button", button, down, t } satisfies InputEvent) : null;
+}
+
+export function convertWheel(e: RawWheel, t: number) {
+  const step = Math.sign(e.rotation);
+  if (step === 0) return null;
+  if (e.direction === WHEEL_VERTICAL)
+    return { kind: "wheel", dx: 0, dy: step, t } satisfies InputEvent;
+  if (e.direction === WHEEL_HORIZONTAL)
+    return { kind: "wheel", dx: step, dy: 0, t } satisfies InputEvent;
+  return null;
+}
+
+export class UiohookSource extends InputSource {
+  private hook: { stop(): void; removeAllListeners(): unknown } | undefined;
+
+  async start(): Promise<void> {
+    // Loaded lazily so tests and --demo never touch the native hook.
+    const { uIOhook, UiohookKey } = await import("uiohook-napi");
+    const keymap = buildKeymap(UiohookKey);
+    const send = (e: InputEvent | null) => {
+      if (e) this.emit(e);
+    };
+    uIOhook.on("keydown", (e) => send(convertKey(keymap, e, true, Date.now())));
+    uIOhook.on("keyup", (e) => send(convertKey(keymap, e, false, Date.now())));
+    uIOhook.on("mousedown", (e) => send(convertButton(e, true, Date.now())));
+    uIOhook.on("mouseup", (e) => send(convertButton(e, false, Date.now())));
+    uIOhook.on("wheel", (e) => send(convertWheel(e, Date.now())));
+    uIOhook.on("mousemove", (e) => send({ kind: "move", x: e.x, y: e.y, t: Date.now() }));
+    uIOhook.start();
+    this.hook = uIOhook;
+  }
+
+  stop(): void {
+    this.hook?.stop();
+    this.hook?.removeAllListeners();
+    this.hook = undefined;
+  }
+}

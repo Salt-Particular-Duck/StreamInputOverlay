@@ -1,0 +1,119 @@
+/**
+ * Draws a layout's keys and mouse, and lights them up as input arrives.
+ * Holds only what is pressed right now; nothing is kept once a key is released.
+ */
+import {
+  DEFAULT_UNIT_PX,
+  type InputEvent,
+  keyLabel,
+  type KeyRect,
+  type Layout,
+  placeLayout,
+} from "@sio/core";
+
+/** Space between keys, as a fraction of a key unit. */
+const GAP = 0.1;
+/** Space around the whole overlay, in pixels. */
+export const OVERLAY_PADDING_PX = 8;
+/** How long a wheel notch stays lit. */
+const WHEEL_FLASH_MS = 150;
+
+export interface OverlayView {
+  handle(event: InputEvent): void;
+  /** Releases everything, for example when the connection drops. */
+  releaseAll(): void;
+  /** Overlay size in pixels, padding included. */
+  width: number;
+  height: number;
+}
+
+/** Overlay size in pixels for a layout. Shown on the start page for the OBS source size. */
+export function overlaySizePx(layout: Layout, unit = DEFAULT_UNIT_PX) {
+  const g = placeLayout(layout);
+  const size = (units: number) =>
+    Math.ceil(Math.max(0, units * unit - GAP * unit)) + 2 * OVERLAY_PADDING_PX;
+  return { width: size(g.width), height: size(g.height) };
+}
+
+function el(className: string, parent: HTMLElement, text?: string): HTMLElement {
+  const e = document.createElement("div");
+  e.className = className;
+  if (text) e.textContent = text;
+  parent.append(e);
+  return e;
+}
+
+function place(e: HTMLElement, r: KeyRect, unit: number) {
+  e.style.left = `${r.x * unit}px`;
+  e.style.top = `${r.y * unit}px`;
+  e.style.width = `${r.w * unit - GAP * unit}px`;
+  e.style.height = `${r.h * unit - GAP * unit}px`;
+}
+
+export function createOverlayView(
+  container: HTMLElement,
+  layout: Layout,
+  unit = DEFAULT_UNIT_PX,
+): OverlayView {
+  const g = placeLayout(layout);
+  const parts = new Map<string, HTMLElement>();
+  const wheelTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  container.replaceChildren();
+  container.style.setProperty("--u", `${unit}px`);
+  const stage = el("stage", container);
+  stage.style.width = `${Math.max(0, g.width * unit - GAP * unit)}px`;
+  stage.style.height = `${Math.max(0, g.height * unit - GAP * unit)}px`;
+
+  for (const k of g.keys) {
+    const key = el("key", stage);
+    place(key, k, unit);
+    const label = keyLabel(k.key);
+    el(label.length > 3 ? "label small" : "label", key, label);
+    key.title = k.key;
+    parts.set(`key:${k.key}`, key);
+  }
+
+  if (g.mouse) {
+    const mouse = el("mouse", stage);
+    place(mouse, g.mouse, unit);
+    if (layout.mouse.buttons) {
+      parts.set("button:left", el("mbtn left", mouse));
+      parts.set("button:right", el("mbtn right", mouse));
+      parts.set("button:back", el("mbtn side back", mouse));
+      parts.set("button:forward", el("mbtn side forward", mouse));
+    }
+    const wheel = el("wheel", mouse);
+    if (layout.mouse.buttons) parts.set("button:middle", wheel);
+    if (layout.mouse.wheel) {
+      parts.set("wheel:up", el("notch notch-up", wheel));
+      parts.set("wheel:down", el("notch notch-down", wheel));
+    }
+  }
+
+  const setDown = (id: string, down: boolean) => parts.get(id)?.classList.toggle("down", down);
+
+  const flash = (id: string) => {
+    setDown(id, true);
+    clearTimeout(wheelTimers.get(id));
+    wheelTimers.set(
+      id,
+      setTimeout(() => setDown(id, false), WHEEL_FLASH_MS),
+    );
+  };
+
+  return {
+    width: overlaySizePx(layout, unit).width,
+    height: overlaySizePx(layout, unit).height,
+    handle(e) {
+      if (e.kind === "key") setDown(`key:${e.key}`, e.down);
+      else if (e.kind === "button") setDown(`button:${e.button}`, e.down);
+      else if (e.kind === "wheel" && e.dy !== 0) flash(e.dy < 0 ? "wheel:up" : "wheel:down");
+    },
+    releaseAll() {
+      for (const t of wheelTimers.values()) clearTimeout(t);
+      wheelTimers.clear();
+      for (const p of parts.values()) p.classList.remove("down");
+    },
+  };
+}

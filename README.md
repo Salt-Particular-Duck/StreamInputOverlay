@@ -2,7 +2,9 @@
 
 A customizable OBS overlay that shows your keyboard and mouse input live on stream.
 
-> **Status: early development.** Nothing is usable yet. This README describes the planned design.
+> **Status: early development.** The agent and the OBS overlay work with three built-in
+> layouts and one theme. Customization, the editor and the single-file `.exe` are still to
+> come; the feature list below describes the full plan.
 
 ## What it does
 
@@ -52,27 +54,39 @@ Keyboard and mouse
 └──────────────────────────────────┘  WebSocket
 ```
 
-## Using it in OBS (planned)
+## Using it in OBS
 
-1. Start the agent. It runs in the system tray.
-2. Open the editor at the local address the agent shows, choose or build a layout, and copy
-   its overlay URL.
+Until the `.exe` ships, run it from source (see [Development](#development)):
+
+```sh
+npm install
+npm run build
+npm run agent -- serve
+```
+
+1. Open http://127.0.0.1:4646. The start page lists each layout with a preview, its overlay
+   URL and its size.
+2. Copy the URL for a layout, for example `http://127.0.0.1:4646/overlay.html?layout=wasd`.
 3. In OBS, add a **Browser** source and paste the URL.
-4. Set the width and height shown in the editor for that layout.
+4. Set the width and height to the size shown for that layout (WASD cluster: 480 × 324).
 
-The overlay has a transparent background and reconnects on its own if the agent restarts.
+The overlay has a transparent background, dims while the agent is not running, and
+reconnects on its own when it comes back.
+
+Built-in layouts: `wasd` (WASD cluster), `keyboard` (full keyboard with arrows) and
+`mouse` (mouse only). All show mouse buttons and the scroll wheel.
 
 ## Tech stack
 
-| Piece | Choice |
-| --- | --- |
-| Language | TypeScript, Node 22, npm workspaces |
+| Piece         | Choice                                                   |
+| ------------- | -------------------------------------------------------- |
+| Language      | TypeScript, Node 22, npm workspaces                      |
 | Input capture | [`uiohook-napi`](https://github.com/SnosMe/uiohook-napi) |
-| Agent server | Node HTTP + WebSocket, bound to `127.0.0.1` |
-| Overlay page | Vite + plain TypeScript |
-| Layout editor | Vite + Preact |
-| Tests | Vitest with recorded event fixtures |
-| Packaging | Single `.exe` via Node SEA (fallback: `@yao-pkg/pkg`) |
+| Agent server  | Node HTTP + WebSocket, bound to `127.0.0.1`              |
+| Overlay page  | Vite + plain TypeScript                                  |
+| Layout editor | Vite + Preact                                            |
+| Tests         | Vitest with recorded event fixtures                      |
+| Packaging     | Single `.exe` via Node SEA (fallback: `@yao-pkg/pkg`)    |
 
 Planned layout:
 
@@ -86,6 +100,30 @@ themes/         built-in themes
 ## Platform
 
 Windows only for now.
+
+## Development
+
+Requires Node 22 or later.
+
+```sh
+npm install
+npm run dev          # agent on 127.0.0.1:4646 + Vite dev server on 127.0.0.1:5173
+npm test             # Vitest, no real input needed
+npm run typecheck
+npm run format
+```
+
+Run the agent on its own:
+
+```sh
+npm run agent -- serve          # live keyboard and mouse hook
+npm run agent -- serve --demo   # scripted input, no hook
+```
+
+With `npm run dev`, the pages are at http://127.0.0.1:5173. The debug page,
+http://127.0.0.1:5173/debug.html, shows exactly what the agent sends for a layout. It exists
+in development only: the build leaves it out and the agent refuses to serve it. Set
+`SIO_PORT` to use a different port.
 
 ## Roadmap
 

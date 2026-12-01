@@ -1,0 +1,21 @@
+{
+  "name": "@sio/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local tray agent: reads keyboard and mouse input and streams it to the overlay over 127.0.0.1.",
+  "scripts": {
+    "start": "tsx src/cli.ts",
+    "dev": "tsx watch src/cli.ts serve",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@sio/core": "*",
+    "uiohook-napi": "^1.5.5",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.15"
+  }
+}

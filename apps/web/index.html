@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StreamInputOverlay</title>
+    <link rel="stylesheet" href="/src/overlay.css" />
+    <link rel="stylesheet" href="/src/start.css" />
+  </head>
+  <body class="start">
+    <header>
+      <h1>StreamInputOverlay</h1>
+      <p class="lead">Pick a layout, copy its URL, and add it to OBS as a Browser source.</p>
+    </header>
+
+    <section class="setup">
+      <h2>Add it to OBS</h2>
+      <ol>
+        <li>Keep the agent running. Its window shows the address of this page.</li>
+        <li>Copy the overlay URL for a layout below.</li>
+        <li>
+          In OBS, click <strong>+</strong> under Sources, choose <strong>Browser</strong>, and paste
+          the URL.
+        </li>
+        <li>
+          Set <strong>Width</strong> and <strong>Height</strong> to the size shown for that layout.
+        </li>
+        <li>Leave the background alone: the overlay is transparent.</li>
+      </ol>
+      <p class="note">
+        The overlay reconnects by itself if the agent restarts, so the source never needs a refresh.
+        It only receives the keys its layout shows.
+      </p>
+    </section>
+
+    <section>
+      <h2>Layouts</h2>
+      <div id="layouts" class="layouts"></div>
+    </section>
+
+    <script type="module" src="/src/start.ts"></script>
+  </body>
+</html>

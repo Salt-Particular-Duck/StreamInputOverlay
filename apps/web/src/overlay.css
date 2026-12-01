@@ -1,0 +1,160 @@
+/*
+ * Default overlay theme. Every colour and size is a custom property so later themes can
+ * override them without touching the layout code.
+ */
+:root {
+  --key-bg: rgb(20 22 28 / 0.72);
+  --key-border: rgb(255 255 255 / 0.14);
+  --key-text: rgb(235 238 242 / 0.9);
+  --key-bg-down: rgb(77 163 255 / 0.9);
+  --key-border-down: rgb(160 205 255);
+  --key-text-down: #fff;
+  --key-glow-down: 0 0 calc(var(--u) * 0.3) rgb(77 163 255 / 0.6);
+  --key-radius: calc(var(--u) * 0.14);
+  --key-font: "Segoe UI", system-ui, sans-serif;
+  --press-ms: 40ms;
+  --release-ms: 160ms;
+}
+
+html:has(body.overlay-page),
+body.overlay-page {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.overlay {
+  padding: 8px;
+  width: max-content;
+  transition: opacity 300ms;
+}
+
+.overlay.offline {
+  opacity: 0.35;
+}
+
+.stage {
+  position: relative;
+}
+
+.key,
+.mouse {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.key {
+  display: grid;
+  place-items: center;
+  background: var(--key-bg);
+  border: 1px solid var(--key-border);
+  border-radius: var(--key-radius);
+  color: var(--key-text);
+  font: 600 calc(var(--u) * 0.34) / 1 var(--key-font);
+  transition:
+    background var(--release-ms),
+    border-color var(--release-ms),
+    box-shadow var(--release-ms),
+    color var(--release-ms);
+}
+
+.key .label.small {
+  font-size: calc(var(--u) * 0.24);
+}
+
+.key.down,
+.mbtn.down,
+.wheel.down,
+.notch.down {
+  background: var(--key-bg-down);
+  border-color: var(--key-border-down);
+  color: var(--key-text-down);
+  box-shadow: var(--key-glow-down);
+  transition-duration: var(--press-ms);
+}
+
+/* Mouse: a rounded body with two main buttons, a wheel and two side buttons. */
+.mouse {
+  background: var(--key-bg);
+  border: 1px solid var(--key-border);
+  border-radius: 46% 46% 42% 42% / 30% 30% 26% 26%;
+}
+
+.mbtn {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--key-border);
+  background: transparent;
+  transition:
+    background var(--release-ms),
+    box-shadow var(--release-ms);
+}
+
+.mbtn.left,
+.mbtn.right {
+  top: 0;
+  width: 50%;
+  height: 42%;
+}
+
+.mbtn.left {
+  left: 0;
+  border-radius: 92% 0 0 0 / 72% 0 0 0;
+}
+
+.mbtn.right {
+  right: 0;
+  border-radius: 0 92% 0 0 / 0 72% 0 0;
+}
+
+.mbtn.side {
+  left: -6%;
+  width: 10%;
+  height: 11%;
+  border-radius: calc(var(--u) * 0.08);
+  background: var(--key-bg);
+}
+
+.mbtn.side.forward {
+  top: 46%;
+}
+
+.mbtn.side.back {
+  top: 59%;
+}
+
+.wheel {
+  position: absolute;
+  left: 50%;
+  top: 9%;
+  width: 18%;
+  height: 25%;
+  translate: -50% 0;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  background: var(--key-bg);
+  border: 1px solid var(--key-border);
+  border-radius: 999px;
+  overflow: hidden;
+  transition:
+    background var(--release-ms),
+    box-shadow var(--release-ms);
+}
+
+.notch {
+  transition: background var(--release-ms);
+}
+
+.notch.down {
+  box-shadow: none;
+}
+
+.notice {
+  margin: 8px;
+  padding: 6px 10px;
+  width: max-content;
+  border-radius: 6px;
+  background: rgb(120 30 20 / 0.85);
+  color: #fff;
+  font: 14px var(--key-font);
+}

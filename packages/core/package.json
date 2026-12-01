@@ -1,0 +1,13 @@
+{
+  "name": "@sio/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared input event types, layouts and message protocol. No Node or DOM APIs.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  }
+}
