@@ -41,6 +41,8 @@ The agent reads global input, so it must never look or act like a keylogger.
 - Never store input: no event logs, history files, or debug output containing key events.
   Don't add `console.log` of events, even temporarily.
 - Events carry W3C `KeyboardEvent.code` IDs (`KeyW`), never typed characters or modifier state.
+- Mouse movement leaves the agent as deltas (`dx`, `dy`), summed per frame. Never send the
+  cursor's screen position (`createMovementTracker` in `apps/agent/src/uiohook.ts`).
 - The agent drops every event the client's layout does not show (`layoutShows`) before
   sending. Don't add a mode that sends all input.
 - The server binds to 127.0.0.1 only and rejects non-loopback Host and Origin headers.

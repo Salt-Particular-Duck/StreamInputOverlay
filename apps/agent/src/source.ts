@@ -34,6 +34,7 @@ export class FakeSource extends InputSource {
 /** Scripted input so the overlay can be tried without hooking the real keyboard. */
 export class DemoSource extends InputSource {
   private timer: ReturnType<typeof setInterval> | undefined;
+  private moveTimer: ReturnType<typeof setInterval> | undefined;
   private step = 0;
 
   async start(): Promise<void> {
@@ -60,9 +61,23 @@ export class DemoSource extends InputSource {
       if (this.step % 4 === 3) this.emit({ kind: "wheel", dx: 0, dy: 1, t });
       this.step++;
     }, 600);
+
+    // A slow circle, so the movement direction indicator has something to show.
+    let angle = 0;
+    this.moveTimer = setInterval(() => {
+      angle += 0.06;
+      const speed = 6 + 5 * Math.sin(angle / 3);
+      this.emit({
+        kind: "move",
+        dx: Math.round(Math.cos(angle) * speed),
+        dy: Math.round(Math.sin(angle) * speed),
+        t: Date.now(),
+      });
+    }, 16);
   }
 
   stop(): void {
     clearInterval(this.timer);
+    clearInterval(this.moveTimer);
   }
 }

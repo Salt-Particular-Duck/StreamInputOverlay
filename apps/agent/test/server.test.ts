@@ -119,15 +119,21 @@ describe("createClientFilter", () => {
     mouse: { buttons: true, wheel: true, movement: true },
   };
 
-  it("coalesces pointer movement to one message per interval", () => {
+  it("adds up pointer movement into one message per interval", () => {
     vi.useFakeTimers();
     try {
       const sent: ServerMessage[] = [];
       const filter = createClientFilter(layout, (m) => sent.push(m));
-      for (let i = 0; i < 50; i++) filter({ kind: "move", x: i, y: i, t: i });
+      for (let i = 0; i < 50; i++) filter({ kind: "move", dx: 2, dy: -1, t: i });
       expect(sent).toHaveLength(0);
       vi.advanceTimersByTime(MOVE_INTERVAL_MS);
-      expect(sent).toEqual([{ type: "input", events: [{ kind: "move", x: 49, y: 49, t: 49 }] }]);
+      expect(sent).toEqual([
+        { type: "input", events: [{ kind: "move", dx: 100, dy: -50, t: 49 }] },
+      ]);
+      // The next interval starts from zero.
+      filter({ kind: "move", dx: 1, dy: 1, t: 60 });
+      vi.advanceTimersByTime(MOVE_INTERVAL_MS);
+      expect(sent[1]).toEqual({ type: "input", events: [{ kind: "move", dx: 1, dy: 1, t: 60 }] });
     } finally {
       vi.useRealTimers();
     }
@@ -138,7 +144,7 @@ describe("createClientFilter", () => {
     try {
       const sent: ServerMessage[] = [];
       const filter = createClientFilter(layout, (m) => sent.push(m));
-      filter({ kind: "move", x: 1, y: 1, t: 1 });
+      filter({ kind: "move", dx: 1, dy: 1, t: 1 });
       filter(key("KeyW"));
       expect(sent).toEqual([{ type: "input", events: [key("KeyW")] }]);
     } finally {

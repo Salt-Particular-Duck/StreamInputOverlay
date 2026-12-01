@@ -61,7 +61,7 @@ function describe(e: InputEvent): string {
     case "wheel":
       return `wheel dx=${e.dx} dy=${e.dy}`;
     case "move":
-      return `move ${e.x},${e.y}`;
+      return `move dx=${e.dx} dy=${e.dy}`;
   }
 }
 

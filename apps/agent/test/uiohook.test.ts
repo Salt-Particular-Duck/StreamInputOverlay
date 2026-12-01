@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildKeymap, convertButton, convertKey, convertWheel } from "../src/uiohook";
+import {
+  buildKeymap,
+  convertButton,
+  convertKey,
+  convertWheel,
+  createMovementTracker,
+  MAX_MOVE_STEP,
+} from "../src/uiohook";
 
 // A slice of uiohook-napi's UiohookKey table, so the native module is never loaded in tests.
 const UIOHOOK_KEYS = {
@@ -84,5 +91,22 @@ describe("convert", () => {
     });
     expect(convertWheel({ direction: 3, rotation: 0 }, 1)).toBeNull();
     expect(convertWheel({ direction: 7, rotation: 1 }, 1)).toBeNull();
+  });
+});
+
+describe("createMovementTracker", () => {
+  it("turns cursor positions into movement, never positions", () => {
+    const track = createMovementTracker();
+    expect(track(500, 300, 1)).toBeNull(); // first event only sets the start
+    expect(track(510, 295, 2)).toEqual({ kind: "move", dx: 10, dy: -5, t: 2 });
+    expect(track(510, 295, 3)).toBeNull(); // no movement
+    expect(track(500, 300, 4)).toEqual({ kind: "move", dx: -10, dy: 5, t: 4 });
+  });
+
+  it("drops impossible jumps, such as a cursor teleported across screens", () => {
+    const track = createMovementTracker();
+    track(0, 0, 1);
+    expect(track(MAX_MOVE_STEP + 1, 0, 2)).toBeNull();
+    expect(track(MAX_MOVE_STEP + 5, 3, 3)).toEqual({ kind: "move", dx: 4, dy: 3, t: 3 });
   });
 });

@@ -19,7 +19,7 @@ so viewers see exactly what you press. It is built for gameplay, tutorials and s
 Planned features:
 
 - Keyboard layouts: full keyboard, WASD cluster, compact, mouse only, or your own key placement
-- Mouse buttons and scroll wheel, with optional movement display (off by default)
+- Mouse buttons, scroll wheel and optional movement direction (off by default)
 - Themes: colours, fonts, borders, opacity, icons and press animations
 - A browser-based layout editor with live preview
 - Several overlays at once, each with its own URL
@@ -86,6 +86,9 @@ editor opens with a live preview drawn exactly as OBS will show it.
   whole key) and Delete removes it. Add a key by clicking **Press a key to add it** and
   pressing it, or pick one from the list. Give any key a custom label and size.
 - **Mouse.** Turn the buttons and scroll wheel on or off, and drag the mouse into place.
+  Turn on **Movement direction** to show which way the mouse is moving: a dot in the mouse
+  leans in that direction, further the faster you move. It is off by default. Games that
+  lock and re-centre the cursor (most shooters) may make the direction jumpy.
 - **Theme.** Start from a preset (Midnight blue, Light, Neon, Minimal), then change key and
   pressed colours (with transparency), glow, corner radius, font, text size, animation
   speed and overall size. **Export theme** saves it as a file; **Import theme** loads one.
@@ -128,6 +131,8 @@ data:
   passwords can't be rebuilt from them.
 - **Only layout keys leave the hook.** Keys not shown in your overlay are dropped as they
   arrive.
+- **No cursor position.** With movement direction turned on, the overlay gets only how far
+  the mouse moved each frame, never where the cursor is on screen.
 - **Nothing leaves your PC.** The agent listens on `127.0.0.1` only and makes no outbound
   connections. No telemetry, no update checks that send data.
 - **You stay in control (planned).** A pause hotkey, auto-pause when chosen apps (such as a

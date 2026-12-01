@@ -587,6 +587,11 @@ function Canvas(props: {
                     </>
                   )}
                 </div>
+                {layout.mouse.movement && (
+                  <div class="pad">
+                    <div class="stick" />
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -719,7 +724,15 @@ function KeysPanel(props: {
           checked={layout.mouse.wheel}
           onChange={(v) => edit((l) => withMouse(l, { wheel: v }))}
         />
-        <p class="muted">Drag the mouse on the canvas to move it.</p>
+        <Toggle
+          label="Movement direction"
+          checked={layout.mouse.movement}
+          onChange={(v) => edit((l) => withMouse(l, { movement: v }))}
+        />
+        <p class="muted">
+          Movement direction shows which way the mouse is moving, never where the cursor is. Drag
+          the mouse on the canvas to move it.
+        </p>
       </section>
     </>
   );

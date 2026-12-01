@@ -150,6 +150,49 @@ body.overlay-page {
     box-shadow var(--release-ms);
 }
 
+/* Movement direction: a ring in the mouse body with a dot that leans the way the mouse moves. */
+.pad {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 42%;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px solid var(--key-border);
+  border-radius: 50%;
+  transition:
+    border-color var(--release-ms),
+    box-shadow var(--release-ms);
+}
+
+.pad.active {
+  border-color: var(--key-border-down);
+  box-shadow: var(--key-glow-down);
+  transition-duration: var(--press-ms);
+}
+
+.stick {
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--key-text);
+  opacity: 0.45;
+  /* --sx/--sy run from -1 to 1; 95% of the dot's width reaches the ring. */
+  transform: translate(calc(var(--sx, 0) * 95%), calc(var(--sy, 0) * 95%));
+  transition:
+    transform 90ms ease-out,
+    background var(--release-ms),
+    opacity var(--release-ms);
+}
+
+.pad.active .stick {
+  background: var(--key-bg-down);
+  opacity: 1;
+}
+
 .notch {
   transition: background var(--release-ms);
 }

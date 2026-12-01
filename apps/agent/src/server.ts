@@ -265,10 +265,10 @@ export class AgentServer {
 
 /**
  * Per-client filter: drops events the layout does not show, sends the rest at once, and
- * coalesces pointer movement to at most one message per MOVE_INTERVAL_MS.
+ * adds up pointer movement into at most one message per MOVE_INTERVAL_MS.
  */
 export function createClientFilter(layout: Layout, send: (msg: ServerMessage) => void) {
-  let pendingMove: InputEvent | undefined;
+  let pending: { dx: number; dy: number; t: number } | undefined;
   let moveTimer: ReturnType<typeof setTimeout> | undefined;
   return (event: InputEvent) => {
     if (!layoutShows(layout, event)) return;
@@ -276,12 +276,15 @@ export function createClientFilter(layout: Layout, send: (msg: ServerMessage) =>
       send({ type: "input", events: [event] });
       return;
     }
-    pendingMove = event;
+    // Add up movement within the interval so no motion is lost, then send it once.
+    pending = pending
+      ? { dx: pending.dx + event.dx, dy: pending.dy + event.dy, t: event.t }
+      : { dx: event.dx, dy: event.dy, t: event.t };
     if (moveTimer) return;
     moveTimer = setTimeout(() => {
       moveTimer = undefined;
-      if (pendingMove) send({ type: "input", events: [pendingMove] });
-      pendingMove = undefined;
+      if (pending) send({ type: "input", events: [{ kind: "move", ...pending }] });
+      pending = undefined;
     }, MOVE_INTERVAL_MS);
   };
 }

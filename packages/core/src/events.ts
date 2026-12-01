@@ -18,8 +18,11 @@ export type InputEvent =
   | { kind: "button"; button: MouseButton; down: boolean; t: number }
   /** One wheel notch. `dy` > 0 scrolls down, `dx` > 0 scrolls right. */
   | { kind: "wheel"; dx: number; dy: number; t: number }
-  /** Pointer position in screen pixels. Only sent when a layout shows movement. */
-  | { kind: "move"; x: number; y: number; t: number };
+  /**
+   * Pointer movement since the last move event, in screen pixels (`dx` > 0 is right, `dy` > 0
+   * is down). Never the cursor's position. Only sent when a layout shows movement.
+   */
+  | { kind: "move"; dx: number; dy: number; t: number };
 
 export type InputEventKind = InputEvent["kind"];
 
@@ -45,8 +48,8 @@ export function parseInputEvent(raw: unknown): InputEvent | null {
       if (!isNum(raw.dx) || !isNum(raw.dy)) return null;
       return { kind: "wheel", dx: raw.dx, dy: raw.dy, t };
     case "move":
-      if (!isNum(raw.x) || !isNum(raw.y)) return null;
-      return { kind: "move", x: raw.x, y: raw.y, t };
+      if (!isNum(raw.dx) || !isNum(raw.dy)) return null;
+      return { kind: "move", dx: raw.dx, dy: raw.dy, t };
     default:
       return null;
   }

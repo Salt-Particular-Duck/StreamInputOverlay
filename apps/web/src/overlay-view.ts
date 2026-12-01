@@ -20,6 +20,23 @@ export const GAP = 0.1;
 export const OVERLAY_PADDING_PX = 8;
 /** How long a wheel notch stays lit. */
 const WHEEL_FLASH_MS = 150;
+/** How long the movement indicator holds its direction after the mouse stops. */
+const MOVE_HOLD_MS = 120;
+/** Movement per message (about one frame) that tilts the indicator all the way, in pixels. */
+export const FULL_TILT_PX = 24;
+
+/**
+ * Where the movement indicator's dot points for one frame of movement: a direction scaled by
+ * speed, each axis in -1..1 (1 = fully tilted right or down).
+ */
+export function tiltFor(dx: number, dy: number): { x: number; y: number } {
+  const dist = Math.hypot(dx, dy);
+  if (dist === 0) return { x: 0, y: 0 };
+  const amount = Math.min(1, dist / FULL_TILT_PX);
+  // A gentle curve so slow movement still shows clearly.
+  const shown = Math.sqrt(amount);
+  return { x: (dx / dist) * shown, y: (dy / dist) * shown };
+}
 
 export interface OverlayView {
   handle(event: InputEvent): void;
@@ -89,6 +106,8 @@ export function createOverlayView(
     parts.set(`key:${k.key}`, key);
   }
 
+  let pad: HTMLElement | undefined;
+  let stick: HTMLElement | undefined;
   if (g.mouse) {
     const mouse = el("mouse", stage);
     place(mouse, g.mouse, unit);
@@ -104,7 +123,24 @@ export function createOverlayView(
       parts.set("wheel:up", el("notch notch-up", wheel));
       parts.set("wheel:down", el("notch notch-down", wheel));
     }
+    if (layout.mouse.movement) {
+      pad = el("pad", mouse);
+      stick = el("stick", pad);
+    }
   }
+
+  let moveTimer: ReturnType<typeof setTimeout> | undefined;
+  const tilt = (x: number, y: number) => {
+    stick?.style.setProperty("--sx", x.toFixed(3));
+    stick?.style.setProperty("--sy", y.toFixed(3));
+    pad?.classList.toggle("active", x !== 0 || y !== 0);
+  };
+  const showMove = (dx: number, dy: number) => {
+    const t = tiltFor(dx, dy);
+    tilt(t.x, t.y);
+    clearTimeout(moveTimer);
+    moveTimer = setTimeout(() => tilt(0, 0), MOVE_HOLD_MS);
+  };
 
   const setDown = (id: string, down: boolean) => parts.get(id)?.classList.toggle("down", down);
 
@@ -124,8 +160,11 @@ export function createOverlayView(
       if (e.kind === "key") setDown(`key:${e.key}`, e.down);
       else if (e.kind === "button") setDown(`button:${e.button}`, e.down);
       else if (e.kind === "wheel" && e.dy !== 0) flash(e.dy < 0 ? "wheel:up" : "wheel:down");
+      else if (e.kind === "move") showMove(e.dx, e.dy);
     },
     releaseAll() {
+      clearTimeout(moveTimer);
+      tilt(0, 0);
       for (const t of wheelTimers.values()) clearTimeout(t);
       wheelTimers.clear();
       for (const p of parts.values()) p.classList.remove("down");

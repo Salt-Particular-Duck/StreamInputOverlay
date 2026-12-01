@@ -16,7 +16,7 @@ describe("parseInputEvent", () => {
       { kind: "key", key: "KeyW", down: true, t: 1 },
       { kind: "button", button: "left", down: false, t: 2 },
       { kind: "wheel", dx: 0, dy: 1, t: 3 },
-      { kind: "move", x: 10, y: 20, t: 4 },
+      { kind: "move", dx: 10, dy: -20, t: 4 },
     ];
     for (const e of events) expect(parseInputEvent(e)).toEqual(e);
   });
@@ -40,7 +40,8 @@ describe("parseInputEvent", () => {
       { kind: "key", key: "", down: true, t: 1 },
       { kind: "button", button: "thumb9", down: true, t: 1 },
       { kind: "wheel", dx: "1", dy: 0, t: 1 },
-      { kind: "move", x: Number.NaN, y: 0, t: 1 },
+      { kind: "move", dx: Number.NaN, dy: 0, t: 1 },
+      { kind: "move", x: 10, y: 20, t: 1 }, // old absolute form: no longer accepted
       { kind: "gamepad", t: 1 },
     ]) {
       expect(parseInputEvent(bad)).toBeNull();
@@ -92,7 +93,7 @@ describe("layouts", () => {
     expect(layoutShows(wasd, { kind: "key", key: "KeyW", down: true, t: 0 })).toBe(true);
     expect(layoutShows(wasd, { kind: "key", key: "KeyP", down: true, t: 0 })).toBe(false);
     expect(layoutShows(wasd, { kind: "button", button: "left", down: true, t: 0 })).toBe(true);
-    expect(layoutShows(wasd, { kind: "move", x: 0, y: 0, t: 0 })).toBe(false);
+    expect(layoutShows(wasd, { kind: "move", dx: 1, dy: 0, t: 0 })).toBe(false);
     const mouse = getPreset("mouse")!;
     expect(layoutShows(mouse, { kind: "key", key: "KeyW", down: true, t: 0 })).toBe(false);
   });

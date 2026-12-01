@@ -92,6 +92,27 @@ export function convertWheel(e: RawWheel, t: number) {
   return null;
 }
 
+/** Largest believable jump between two hook events, in pixels; bigger ones are dropped. */
+export const MAX_MOVE_STEP = 2000;
+
+/**
+ * Turns the hook's cursor positions into movement since the previous event, so the cursor's
+ * position never leaves the agent. The first event only sets the starting point.
+ */
+export function createMovementTracker() {
+  let last: { x: number; y: number } | undefined;
+  return (x: number, y: number, t: number): InputEvent | null => {
+    const prev = last;
+    last = { x, y };
+    if (!prev) return null;
+    const dx = x - prev.x;
+    const dy = y - prev.y;
+    if (dx === 0 && dy === 0) return null;
+    if (Math.abs(dx) > MAX_MOVE_STEP || Math.abs(dy) > MAX_MOVE_STEP) return null;
+    return { kind: "move", dx, dy, t };
+  };
+}
+
 export class UiohookSource extends InputSource {
   private hook: { stop(): void; removeAllListeners(): unknown } | undefined;
 
@@ -107,7 +128,8 @@ export class UiohookSource extends InputSource {
     uIOhook.on("mousedown", (e) => send(convertButton(e, true, Date.now())));
     uIOhook.on("mouseup", (e) => send(convertButton(e, false, Date.now())));
     uIOhook.on("wheel", (e) => send(convertWheel(e, Date.now())));
-    uIOhook.on("mousemove", (e) => send({ kind: "move", x: e.x, y: e.y, t: Date.now() }));
+    const movement = createMovementTracker();
+    uIOhook.on("mousemove", (e) => send(movement(e.x, e.y, Date.now())));
     uIOhook.start();
     this.hook = uIOhook;
   }

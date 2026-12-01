@@ -1,7 +1,7 @@
 import { basename } from "node:path";
 import { getPreset } from "@sio/core";
 import { describe, expect, it } from "vitest";
-import { overlaySizePx } from "../src/overlay-view";
+import { FULL_TILT_PX, overlaySizePx, tiltFor } from "../src/overlay-view";
 import { SHIPPED_PAGES } from "../vite.config";
 
 describe("build", () => {
@@ -21,5 +21,19 @@ describe("overlaySizePx", () => {
 
   it("sizes the mouse-only overlay", () => {
     expect(overlaySizePx(getPreset("mouse")!)).toEqual({ width: 132, height: 204 });
+  });
+});
+
+describe("tiltFor", () => {
+  it("points the way the mouse moves, scaled by speed", () => {
+    expect(tiltFor(0, 0)).toEqual({ x: 0, y: 0 });
+    expect(tiltFor(FULL_TILT_PX, 0)).toEqual({ x: 1, y: 0 });
+    expect(tiltFor(0, -FULL_TILT_PX * 5)).toEqual({ x: 0, y: -1 }); // capped
+    const slow = tiltFor(FULL_TILT_PX / 4, 0);
+    expect(slow.x).toBeCloseTo(0.5); // slow movement still shows clearly
+    const diag = tiltFor(-10, 10);
+    expect(diag.x).toBeLessThan(0);
+    expect(diag.y).toBeCloseTo(-diag.x);
+    expect(Math.hypot(diag.x, diag.y)).toBeLessThanOrEqual(1);
   });
 });
