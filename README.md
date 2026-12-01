@@ -135,9 +135,8 @@ data:
   the mouse moved each frame, never where the cursor is on screen.
 - **Nothing leaves your PC.** The agent listens on `127.0.0.1` only and makes no outbound
   connections. No telemetry, no update checks that send data.
-- **You stay in control (planned).** A pause hotkey, auto-pause when chosen apps (such as a
-  password manager) have focus, and a tray icon that shows when capture is live. For now,
-  close the console window to stop capture.
+- **You stay in control.** Capture only runs while StreamInputOverlay's window is open;
+  close it to stop.
 
 The source is open so anyone can check what the hook does. Release builds will be signed.
 
@@ -147,7 +146,7 @@ The source is open so anyone can check what the hook does. Release builds will b
 Keyboard and mouse
         │
         ▼
-┌─ Input agent (tray app) ─────────┐
+┌─ Input agent ────────────────────┐
 │  Input hook   (uiohook-napi)     │
 │        ▼                         │       ┌──────────────────────┐
 │  Event filter (layout keys only) │ ◀──── │ Layout files (JSON)  │ ◀── Layout editor
@@ -171,7 +170,7 @@ Keyboard and mouse
 Planned layout:
 
 ```
-apps/agent      input hook, local server, tray icon
+apps/agent      input hook, local server, exe build
 apps/web        overlay page and layout editor
 packages/core   shared event types, layout schema, key maps, presets
 themes/         built-in themes
@@ -240,12 +239,7 @@ in development only: the build leaves it out and the agent refuses to serve it. 
 
 1. **Real-world testing.** Run the exe on a clean PC and in games, especially movement
    direction in shooters that lock the cursor.
-2. **Tray app and controls.** Run in the system tray instead of a console window, with a
-   pause hotkey, auto-pause when chosen apps (such as a password manager) have focus, and an
-   indicator showing when capture is live.
-3. **More to show.** Optional press history strip, keys-per-minute counter, and a compact
-   layout preset.
-4. **Signed releases.** Code-sign the exe so SmartScreen and managed PCs trust it.
+2. **Signed releases.** Code-sign the exe so SmartScreen and managed PCs trust it.
 
 ## License
 

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Local tray agent: reads keyboard and mouse input and streams it to the overlay over 127.0.0.1.",
+  "description": "Local agent: reads keyboard and mouse input and streams it to the overlay over 127.0.0.1.",
   "scripts": {
     "start": "tsx src/cli.ts",
     "dev": "tsx watch src/cli.ts serve",
