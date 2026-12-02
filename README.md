@@ -241,6 +241,11 @@ in development only: the build leaves it out and the agent refuses to serve it. 
    direction in shooters that lock the cursor.
 2. **Signed releases.** Code-sign the exe so SmartScreen and managed PCs trust it.
 
+**Under consideration**
+
+- **Run from the system tray.** Keep StreamInputOverlay in the tray instead of needing its
+  console window open the whole time you stream.
+
 ## License
 
 [MIT](LICENSE)
