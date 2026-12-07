@@ -91,12 +91,14 @@ ${rule}
 Shows your keyboard and mouse input on stream as an OBS browser source.
 
 GETTING STARTED
-1. Double-click StreamInputOverlay.exe. A console window opens and your browser opens
-   the start page at http://127.0.0.1:4646.
+1. Double-click StreamInputOverlay.exe. Your browser opens the start page at
+   http://127.0.0.1:4646, and StreamInputOverlay runs in the system tray (the icons by
+   the clock). There is no window to keep open.
 2. Pick a layout and click "Copy URL".
 3. In OBS, add a Browser source, paste the URL, and set the width and height shown
    for that layout (WASD cluster: 480 x 324).
-4. Keep StreamInputOverlay running while you stream. Close its window to stop it.
+4. Keep StreamInputOverlay running while you stream. To stop it, right-click its tray
+   icon and choose Quit. Click the icon to open the start page again.
 
 The overlay is transparent, dims while StreamInputOverlay is closed, and reconnects by
 itself when you start it again.
@@ -133,10 +135,11 @@ OPTIONS (command line)
   set SIO_PORT=5000                 use another port
 
 UPDATE
-Close StreamInputOverlay and replace the exe. Your saved layouts and OBS URLs are kept.
+Quit StreamInputOverlay from its tray icon and replace the exe. Your saved layouts and
+OBS URLs are kept.
 
 UNINSTALL
-Delete StreamInputOverlay.exe and the folder %LOCALAPPDATA%\\StreamInputOverlay.
+Quit it from its tray icon, then delete StreamInputOverlay.exe and the folder %LOCALAPPDATA%\\StreamInputOverlay.
 Your saved layouts are in its "layouts" folder; back them up first to keep them.
 
 Source and issues: https://github.com/Salt-Particular-Duck/StreamInputOverlay

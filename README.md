@@ -6,8 +6,8 @@ A customizable OBS overlay that shows your keyboard and mouse input live on stre
   <img src="docs/images/overlay-wasd.png" width="480" alt="WASD overlay with W, Shift and the left mouse button held down">
 </p>
 
-> **Status: early development.** Version 0.2.0 ships as a single Windows `.exe` with a
-> layout editor, themes and mouse movement direction. See the [Roadmap](#roadmap) for
+> **Status: early development.** Version 0.3.0 ships as a single Windows `.exe` that runs
+> in the system tray, with a layout editor, themes and mouse movement direction. See the [Roadmap](#roadmap) for
 > what's next.
 
 ## What it does
@@ -24,6 +24,7 @@ Features:
   export and import
 - A browser-based layout editor with live preview
 - Several overlays at once, each with its own URL, updating live in OBS when you save
+- Runs quietly in the system tray: no window to keep open
 - Ships as a single Windows `.exe`. No Node install needed.
 
 ## Install
@@ -34,8 +35,15 @@ install alongside it. Requires Windows 10 or 11 (64-bit).
 1. Download `StreamInputOverlay-<version>-win-x64.zip` from the
    [latest release](https://github.com/Salt-Particular-Duck/StreamInputOverlay/releases/latest).
 2. Unzip it to a folder you'll keep, such as `Documents\StreamInputOverlay`.
-3. Double-click `StreamInputOverlay.exe`. A console window opens and your browser opens the
-   start page at http://127.0.0.1:4646. Keep the window open while you stream.
+3. Double-click `StreamInputOverlay.exe`. Your browser opens the start page at
+   http://127.0.0.1:4646, and StreamInputOverlay keeps running in the system tray (the icons
+   by the clock) while you stream. There is no window to keep open.
+
+**The tray icon.** Click it to open the start page. Right-click it for a menu that shows the
+version and has **Quit**, which stops StreamInputOverlay. Windows may tuck new icons behind
+the **^** arrow by the clock; to keep it in view, open **Settings > Personalization >
+Taskbar > Other system tray icons** and turn StreamInputOverlay on. Double-clicking the exe
+again while it's running just opens the start page.
 
 **"Windows protected your PC".** Release builds are not code-signed yet, so SmartScreen may
 warn the first time. Click **More info**, then **Run anyway**. Some work or school PCs block
@@ -50,7 +58,7 @@ certutil -hashfile StreamInputOverlay-<version>-win-x64.zip SHA256
 **Start it with Windows (optional).** Press `Win + R`, type `shell:startup`, and put a
 shortcut to `StreamInputOverlay.exe` in the folder that opens.
 
-**Uninstall.** Close it, then delete the exe and the folder
+**Uninstall.** Quit it from the tray icon, then delete the exe and the folder
 `%LOCALAPPDATA%\StreamInputOverlay`. That folder holds the helper libraries (keyboard hook
 and mouse input) written on first launch and your saved layouts (in `layouts\`), so back those up first if
 you want to keep them.
@@ -59,12 +67,14 @@ you want to keep them.
 
 StreamInputOverlay never checks for updates by itself (it makes no internet connections), so
 check the [releases page](https://github.com/Salt-Particular-Duck/StreamInputOverlay/releases)
-now and then. The version you're running is on the first line of its console window, for
-example `StreamInputOverlay 0.2.1`.
+now and then. To see the version you're running, right-click the tray icon: the first line
+of the menu shows it, for example `StreamInputOverlay 0.2.1`. (Versions before 0.3.0 show it
+on the first line of their console window instead.)
 
 1. Download the new `StreamInputOverlay-<version>-win-x64.zip` from the
    [latest release](https://github.com/Salt-Particular-Duck/StreamInputOverlay/releases/latest).
-2. Close StreamInputOverlay: close its console window, or press `Ctrl + C` in it.
+2. Close StreamInputOverlay: right-click its tray icon and choose **Quit**. (Versions before
+   0.3.0 have a console window instead: close that.)
 3. Unzip the new release and copy `StreamInputOverlay.exe` over the old one, in the same
    folder. Keeping the same folder means a startup shortcut keeps working.
 4. Start `StreamInputOverlay.exe` again.
@@ -163,8 +173,8 @@ data:
   the mouse moved each frame, never where the cursor is on screen.
 - **Nothing leaves your PC.** The agent listens on `127.0.0.1` only and makes no outbound
   connections. No telemetry, no update checks that send data.
-- **You stay in control.** Capture only runs while StreamInputOverlay's window is open;
-  close it to stop.
+- **You stay in control.** Capture only runs while StreamInputOverlay's tray icon is showing;
+  choose **Quit** from its menu to stop.
 
 The source is open so anyone can check what the hook does. Release builds will be signed.
 
@@ -262,11 +272,15 @@ in development only: the build leaves it out and the agent refuses to serve it. 
 - **0.2.0: customization and editor.** Saved layouts with their own overlay URLs and live
   updates in OBS, a drag-and-drop layout editor, themes with presets, export and import, and
   optional mouse movement direction.
+- **0.3.0: system tray.** Runs in the tray with no console window; click the icon for the
+  start page, right-click to quit. Mouse movement reads the mouse itself (Windows Raw
+  Input), so it works in games that lock the cursor. Clearer movement indicator, the NiX
+  theme preset and a new app icon.
 
 **Next**
 
-- **0.3.0: run from the system tray.** Keep StreamInputOverlay in the tray instead of
-  needing its console window open the whole time you stream.
+- Not decided yet. Ideas and bug reports are welcome in
+  [Issues](https://github.com/Salt-Particular-Duck/StreamInputOverlay/issues).
 
 ## License
 

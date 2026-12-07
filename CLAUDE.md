@@ -13,7 +13,8 @@ and mouse input. See README.md for layout and usage.
 - `npm run agent -- serve [--demo]`: agent only; `--demo` plays scripted input with no hook
 - `npm run build:exe`: single-file exe via Node SEA (`apps/agent/scripts/build-exe.mjs`)
 - `npm run release`: typecheck, test, build the exe, then package `release/` (zip, notices, checksums)
-- `node apps/agent/scripts/make-icon.mjs`: re-render `apps/agent/assets/icon.ico` after editing `icon.svg`
+- `node apps/agent/scripts/make-icon.mjs`: re-render `apps/agent/assets/icon.ico` (exe and tray
+  icon) from `icon.png`, or from `icon.svg` when there is no PNG
 
 ## Layout
 
@@ -61,6 +62,10 @@ The agent reads global input, so it must never look or act like a keylogger.
 - Code must stay erasable TypeScript (`erasableSyntaxOnly`): no enums, namespaces or
   constructor parameter properties.
 - Windows is the only target platform for now. The release is a single `.exe`.
+- The exe is a GUI-subsystem program (set in `build-exe.mjs`): no console window. It runs in
+  the tray (`apps/agent/src/tray.ts`); errors and `--help` go to message boxes. Run from
+  source it keeps its console. The tray icon is the visible sign that input is being read:
+  never run the exe without it. All Win32 FFI declarations live in `apps/agent/src/win32.ts`.
 
 ## Release rules
 

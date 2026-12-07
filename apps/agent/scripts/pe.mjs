@@ -12,6 +12,23 @@ function securityEntry(buf) {
   return dataDirs + 4 * 8; // entry 4 = certificate table
 }
 
+/** Windows subsystems: GUI programs get no console window, console programs always do. */
+export const SUBSYSTEM_GUI = 2;
+export const SUBSYSTEM_CONSOLE = 3;
+
+/** Offset of the Subsystem field in the optional header (the same in PE32 and PE32+). */
+function subsystemOffset(buf) {
+  securityEntry(buf); // validates the headers
+  return buf.readUInt32LE(0x3c) + 24 + 68;
+}
+
+/** Returns a copy of the file with its subsystem set (SUBSYSTEM_GUI or SUBSYSTEM_CONSOLE). */
+export function setSubsystem(buf, subsystem) {
+  const out = Buffer.from(buf);
+  out.writeUInt16LE(subsystem, subsystemOffset(out));
+  return out;
+}
+
 /** Returns a copy of the file with its Authenticode signature table removed. */
 export function stripSignature(buf) {
   const entry = securityEntry(buf);
@@ -37,6 +54,7 @@ export function peInfo(buf) {
   const field = (name) => text.match(new RegExp(`${name}\\u0000+([^\\u0000]+)`))?.[1];
   return {
     signatureBytes: buf.readUInt32LE(entry + 4),
+    subsystem: buf.readUInt16LE(subsystemOffset(buf)),
     fileDescription: field("FileDescription"),
     productName: field("ProductName"),
     fileVersion: field("FileVersion"),

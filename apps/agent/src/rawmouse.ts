@@ -9,8 +9,7 @@
  * This module only ever reads input; it never sends any.
  */
 import { createRawMouseReader, RAW_HEADER_SIZE, RAW_MOUSE_SIZE } from "./rawinput";
-
-type Koffi = typeof import("koffi");
+import { type Msg, win32 } from "./win32";
 
 const WM_INPUT = 0x00ff;
 const PM_REMOVE = 0x0001;
@@ -32,81 +31,6 @@ const POLL_MS = 8;
 /** Most records handled per poll, so a flood can never stall the agent. */
 const MAX_RECORDS_PER_POLL = 4096;
 
-interface Msg {
-  hwnd?: unknown;
-  message?: number;
-  wParam?: number | bigint;
-  lParam?: number | bigint;
-}
-
-interface User32 {
-  CreateWindowExW(...args: unknown[]): unknown;
-  DestroyWindow(hwnd: unknown): number;
-  RegisterRawInputDevices(device: object, count: number, size: number): number;
-  PeekMessageW(msg: Msg, hwnd: unknown, min: number, max: number, remove: number): number;
-  DefWindowProcW(hwnd: unknown, msg: number, w: number | bigint, l: number | bigint): unknown;
-  GetRawInputData(
-    handle: number | bigint,
-    command: number,
-    data: Uint8Array,
-    size: number[],
-    headerSize: number,
-  ): number;
-  GetSystemMetrics(index: number): number;
-  deviceSize: number;
-}
-
-let user32: User32 | undefined;
-
-/** Declares the user32 functions once; koffi's named types can only be defined once. */
-async function loadUser32(): Promise<User32> {
-  if (user32) return user32;
-  const koffi: Koffi["default"] = (await import("koffi")).default;
-  const lib = koffi.load("user32.dll");
-  const device = koffi.struct("SIO_RAWINPUTDEVICE", {
-    usUsagePage: "uint16_t",
-    usUsage: "uint16_t",
-    dwFlags: "uint32_t",
-    hwndTarget: "void *",
-  });
-  koffi.struct("SIO_POINT", { x: "int32_t", y: "int32_t" });
-  koffi.struct("SIO_MSG", {
-    hwnd: "void *",
-    message: "uint32_t",
-    wParam: "uintptr_t",
-    lParam: "intptr_t",
-    time: "uint32_t",
-    pt: "SIO_POINT",
-    lPrivate: "uint32_t",
-  });
-  user32 = {
-    CreateWindowExW: lib.func(
-      "void * __stdcall CreateWindowExW(uint32_t exStyle, const char16_t *cls, " +
-        "const char16_t *name, uint32_t style, int x, int y, int w, int h, intptr_t parent, " +
-        "void *menu, void *instance, void *param)",
-    ),
-    DestroyWindow: lib.func("int __stdcall DestroyWindow(void *hwnd)"),
-    RegisterRawInputDevices: lib.func(
-      "int __stdcall RegisterRawInputDevices(SIO_RAWINPUTDEVICE *devices, uint32_t count, " +
-        "uint32_t size)",
-    ),
-    PeekMessageW: lib.func(
-      "int __stdcall PeekMessageW(_Out_ SIO_MSG *msg, void *hwnd, uint32_t min, " +
-        "uint32_t max, uint32_t remove)",
-    ),
-    DefWindowProcW: lib.func(
-      "intptr_t __stdcall DefWindowProcW(void *hwnd, uint32_t msg, uintptr_t w, intptr_t l)",
-    ),
-    GetRawInputData: lib.func(
-      "uint32_t __stdcall GetRawInputData(intptr_t handle, uint32_t command, " +
-        "_Out_ uint8_t *data, _Inout_ uint32_t *size, uint32_t headerSize)",
-    ),
-    GetSystemMetrics: lib.func("int __stdcall GetSystemMetrics(int index)"),
-    deviceSize: koffi.sizeof(device),
-  };
-  return user32;
-}
-
 export interface RawMouseInput {
   stop(): void;
 }
@@ -119,7 +43,7 @@ export interface RawMouseInput {
 export async function startRawMouse(
   onMove: (dx: number, dy: number) => void,
 ): Promise<RawMouseInput> {
-  const api = await loadUser32();
+  const api = await win32();
   const hwnd = api.CreateWindowExW(0, "STATIC", "", 0, 0, 0, 0, 0, HWND_MESSAGE, null, null, null);
   if (!hwnd) throw new Error("Could not create the raw input window.");
   const register = (flags: number, target: unknown) =>
@@ -131,7 +55,7 @@ export async function startRawMouse(
         hwndTarget: target,
       },
       1,
-      api.deviceSize,
+      api.rawInputDeviceSize,
     );
   if (!register(RIDEV_INPUTSINK, hwnd)) {
     api.DestroyWindow(hwnd);

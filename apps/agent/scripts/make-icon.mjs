@@ -1,14 +1,39 @@
-// Renders assets/icon.svg to a multi-size Windows icon (assets/icon.ico) using headless Edge.
-// Run by hand after changing the SVG; the .ico is committed so the exe build needs no browser.
+// Renders the app icon to a multi-size Windows icon (assets/icon.ico) using headless Edge.
+// The source is assets/icon.png when it exists (a square image), otherwise assets/icon.svg.
+// Run by hand after changing the source; the .ico is committed so the exe build needs no browser.
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const assets = resolve(dirname(fileURLToPath(import.meta.url)), "../assets");
-const svg = readFileSync(join(assets, "icon.svg"), "utf8");
 const SIZES = [16, 24, 32, 48, 64, 128, 256];
+/** Sizes up to this are drawn from SMALL_CROP of a PNG source, where detail is lost. */
+const SMALL_MAX = 48;
+/**
+ * The square of a PNG source shown at small sizes, as fractions of the image (left, top,
+ * size). The current icon.png: the head, without the background and shoulders.
+ */
+const SMALL_CROP = { left: 0.12, top: 0.04, size: 0.7 };
+
+const pngFile = join(assets, "icon.png");
+const pageFile = join(tmpdir(), "sio-icon-page.html");
+/** Page markup drawing the icon into a 256 x 256 box, whole or cropped. */
+function iconHtml(crop) {
+  if (!existsSync(pngFile)) {
+    const svg = readFileSync(join(assets, "icon.svg"), "utf8");
+    return svg.replace("<svg ", '<svg width="256" height="256" ');
+  }
+  const url = pathToFileURL(pngFile).href;
+  const c = crop ?? { left: 0, top: 0, size: 1 };
+  const scale = 256 / c.size;
+  return (
+    `<div style="width:256px;height:256px;background:url(${url}) no-repeat;` +
+    `background-size:${scale}px ${scale}px;` +
+    `background-position:${-c.left * scale}px ${-c.top * scale}px"></div>`
+  );
+}
 const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const port = 9335;
 
@@ -44,14 +69,23 @@ const send = (method, params = {}) =>
   });
 
 await send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
-const html = `<html><body style="margin:0;background:transparent">${svg.replace("<svg ", '<svg width="256" height="256" ')}</body></html>`;
-await send("Page.navigate", {
-  url: `data:text/html;base64,${Buffer.from(html).toString("base64")}`,
-});
-await wait(800);
+let shown;
+const show = async (crop) => {
+  const key = JSON.stringify(crop ?? null);
+  if (shown === key) return;
+  shown = key;
+  const html = `<html><body style="margin:0;background:transparent">${iconHtml(crop)}</body></html>`;
+  // A file page, so a large PNG source is not inlined into a too-long data URL.
+  writeFileSync(pageFile, html);
+  await send("Page.navigate", {
+    url: pathToFileURL(pageFile).href,
+  });
+  await wait(800);
+};
 
 const pngs = [];
 for (const size of SIZES) {
+  await show(existsSync(pngFile) && size <= SMALL_MAX ? SMALL_CROP : undefined);
   const r = await send("Page.captureScreenshot", {
     format: "png",
     clip: { x: 0, y: 0, width: 256, height: 256, scale: size / 256 },

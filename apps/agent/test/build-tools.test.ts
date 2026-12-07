@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { peInfo, stripSignature } from "../scripts/pe.mjs";
+import {
+  peInfo,
+  SUBSYSTEM_CONSOLE,
+  SUBSYSTEM_GUI,
+  setSubsystem,
+  stripSignature,
+} from "../scripts/pe.mjs";
 import { createZip } from "../scripts/zip.mjs";
 
 describe("stripSignature", () => {
@@ -21,6 +27,23 @@ describe("stripSignature", () => {
 
   it("rejects files that are not PE executables", () => {
     expect(() => stripSignature(Buffer.from("not an exe at all, just text"))).toThrow(/PE/);
+  });
+});
+
+describe("setSubsystem", () => {
+  const node = readFileSync(process.execPath);
+
+  it.runIf(process.platform === "win32")("makes node.exe a GUI program and back", () => {
+    expect(peInfo(node).subsystem).toBe(SUBSYSTEM_CONSOLE);
+    const gui = setSubsystem(node, SUBSYSTEM_GUI);
+    expect(peInfo(gui).subsystem).toBe(SUBSYSTEM_GUI);
+    expect(gui.length).toBe(node.length);
+    expect(peInfo(node).subsystem).toBe(SUBSYSTEM_CONSOLE); // the input is not changed
+    expect(setSubsystem(gui, SUBSYSTEM_CONSOLE).equals(node)).toBe(true);
+  });
+
+  it("rejects files that are not PE executables", () => {
+    expect(() => setSubsystem(Buffer.from("not an exe"), SUBSYSTEM_GUI)).toThrow(/PE/);
   });
 });
 

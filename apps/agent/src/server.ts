@@ -20,7 +20,7 @@ import {
   WS_PATH,
 } from "@sio/core";
 import { WebSocket, WebSocketServer } from "ws";
-import { AGENT_HOST, AGENT_VERSION } from "./config";
+import { AGENT_HOST, AGENT_INFO_PATH, AGENT_NAME, AGENT_VERSION } from "./config";
 import { LayoutError, LayoutStore, MAX_LAYOUT_BYTES } from "./layouts";
 import type { InputSource } from "./source";
 import { resolvePagePath, type StaticFiles } from "./static";
@@ -238,6 +238,11 @@ export class AgentServer {
       return res.end();
     }
     const url = new URL(req.url ?? "/", "http://localhost");
+    // Lets a second launch check that this port really is StreamInputOverlay.
+    if (url.pathname === AGENT_INFO_PATH) {
+      if (req.method !== "GET") return this.json(res, 405, { error: "Method not allowed." });
+      return this.json(res, 200, { name: AGENT_NAME, version: AGENT_VERSION });
+    }
     if (url.pathname === "/api/layouts" || url.pathname.startsWith("/api/layouts/")) {
       return this.handleLayouts(req, res, url.pathname);
     }

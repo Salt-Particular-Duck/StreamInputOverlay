@@ -91,18 +91,18 @@ export const THEME_PRESETS: readonly { id: string; name: string; theme: Theme }[
     },
   },
   {
-    // Burnt copper on black, sampled from NiXHeXTV's channel logo.
+    // NiX orange (#f35e0c, rgb 243 94 12) on black.
     id: "nix",
     name: "NiX Theme",
     theme: {
       ...DEFAULT_THEME,
       keyBg: "#0c0806e0",
-      keyBorder: "#c1592e80",
-      keyText: "#f0945c",
-      keyBgDown: "#e8662e",
-      keyBorderDown: "#ffb27a",
+      keyBorder: "#f35e0c80",
+      keyText: "#f35e0c",
+      keyBgDown: "#f35e0c",
+      keyBorderDown: "#f9ae85",
       keyTextDown: "#0a0604",
-      glow: "#f07040cc",
+      glow: "#f35e0ccc",
       radius: 0.1,
       font: "condensed",
     },

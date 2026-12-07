@@ -17,7 +17,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { rcedit } from "rcedit";
-import { peInfo, stripSignature } from "./pe.mjs";
+import { peInfo, SUBSYSTEM_GUI, setSubsystem, stripSignature } from "./pe.mjs";
 
 const agentDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = resolve(agentDir, "../..");
@@ -106,7 +106,8 @@ walk(webDist);
 //    invalid once modified, which looks like tampering) and with our own details and icon.
 const base = join(outDir, "node-base.exe");
 copyFileSync(process.execPath, base);
-writeFileSync(base, stripSignature(readFileSync(base)));
+// A GUI program: no console window. The agent lives in the tray instead.
+writeFileSync(base, setSubsystem(stripSignature(readFileSync(base)), SUBSYSTEM_GUI));
 const fileVersion = `${version}.0`;
 await rcedit(base, {
   icon: join(agentDir, "assets/icon.ico"),
@@ -145,6 +146,7 @@ rmSync(base);
 // 5. Check the result.
 const info = peInfo(readFileSync(exe));
 if (info.signatureBytes !== 0) throw new Error("The exe still carries a signature table.");
+if (info.subsystem !== SUBSYSTEM_GUI) throw new Error("The exe is not a GUI program.");
 if (info.fileDescription !== "StreamInputOverlay") {
   throw new Error(`Unexpected FileDescription "${info.fileDescription}".`);
 }
