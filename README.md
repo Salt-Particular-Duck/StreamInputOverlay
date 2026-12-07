@@ -279,8 +279,12 @@ in development only: the build leaves it out and the agent refuses to serve it. 
 
 **Next**
 
-- Not decided yet. Ideas and bug reports are welcome in
-  [Issues](https://github.com/Salt-Particular-Duck/StreamInputOverlay/issues).
+- **New icon.** A permanent app and tray icon to replace the interim one.
+- **1.0.0: signed release.** A code-signed exe, so Windows SmartScreen no longer warns when
+  you first run it.
+
+Ideas and bug reports are welcome in
+[Issues](https://github.com/Salt-Particular-Duck/StreamInputOverlay/issues).
 
 ## License
 
