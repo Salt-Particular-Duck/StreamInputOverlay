@@ -150,12 +150,17 @@ body.overlay-page {
     box-shadow var(--release-ms);
 }
 
-/* Movement direction: a ring in the mouse body with a dot that leans the way the mouse moves. */
+/*
+ * Movement direction: a ring in the mouse body with a dot that leans the way the mouse moves,
+ * joined to the centre by a line. --angle (radians, kept continuous so turns never spin the
+ * long way round) and --len (0..1, how far the dot leans) are set by the overlay.
+ */
 .pad {
+  --reach: 115%; /* how far the dot travels at full lean, in dot widths */
   position: absolute;
   left: 50%;
-  top: 58%;
-  width: 42%;
+  top: 47%;
+  width: 64%;
   aspect-ratio: 1;
   translate: -50% 0;
   display: grid;
@@ -175,22 +180,47 @@ body.overlay-page {
 }
 
 .stick {
-  width: 34%;
+  position: relative;
+  width: 30%;
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--key-text);
   opacity: 0.45;
-  /* --sx/--sy run from -1 to 1; 95% of the dot's width reaches the ring. */
-  transform: translate(calc(var(--sx, 0) * 95%), calc(var(--sy, 0) * 95%));
+  /* At full lean the dot's edge meets the ring: (50% - 15%) / 30% of the pad. */
+  transform: rotate(calc(var(--angle, 0) * 1rad)) translateX(calc(var(--len, 0) * var(--reach)));
   transition:
     transform 90ms ease-out,
     background var(--release-ms),
+    box-shadow var(--release-ms),
+    opacity var(--release-ms);
+}
+
+/* The line from the centre to the dot. Its full length (35% of the pad) is the dot's reach. */
+.beam {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 35%;
+  height: 8%;
+  border-radius: 999px;
+  background: var(--key-bg-down);
+  opacity: 0;
+  transform-origin: 0 50%;
+  transform: rotate(calc(var(--angle, 0) * 1rad)) scaleX(var(--len, 0));
+  transition:
+    transform 90ms ease-out,
     opacity var(--release-ms);
 }
 
 .pad.active .stick {
   background: var(--key-bg-down);
+  box-shadow: var(--key-glow-down);
   opacity: 1;
+}
+
+.pad.active .beam {
+  opacity: 0.85;
+  transition-duration: 90ms, var(--press-ms);
 }
 
 .notch {

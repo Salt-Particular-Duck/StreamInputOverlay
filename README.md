@@ -87,9 +87,10 @@ editor opens with a live preview drawn exactly as OBS will show it.
   pressing it, or pick one from the list. Give any key a custom label and size.
 - **Mouse.** Turn the buttons and scroll wheel on or off, and drag the mouse into place.
   Turn on **Movement direction** to show which way the mouse is moving: a dot in the mouse
-  leans in that direction, further the faster you move. It is off by default. Games that
-  lock and re-centre the cursor (most shooters) may make the direction jumpy.
-- **Theme.** Start from a preset (Midnight blue, Light, Neon, Minimal), then change key and
+  leans in that direction, further the faster you move. It is off by default. It reads the
+  mouse itself (Windows Raw Input), not the cursor, so it also works in games that lock and
+  re-centre the cursor (most shooters).
+- **Theme.** Start from a preset (Midnight blue, Light, Neon, NiX, Minimal), then change key and
   pressed colours (with transparency), glow, corner radius, font, text size, animation
   speed and overall size. **Export theme** saves it as a file; **Import theme** loads one.
 - **Try it.** Press keys while the editor is open to see them light up. This uses the

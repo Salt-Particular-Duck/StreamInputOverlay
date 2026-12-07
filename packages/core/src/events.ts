@@ -19,8 +19,9 @@ export type InputEvent =
   /** One wheel notch. `dy` > 0 scrolls down, `dx` > 0 scrolls right. */
   | { kind: "wheel"; dx: number; dy: number; t: number }
   /**
-   * Pointer movement since the last move event, in screen pixels (`dx` > 0 is right, `dy` > 0
-   * is down). Never the cursor's position. Only sent when a layout shows movement.
+   * Mouse movement since the last move event (`dx` > 0 is right, `dy` > 0 is down): raw mouse
+   * counts, or screen pixels when the agent falls back to following the cursor. Never the
+   * cursor's position. Only sent when a layout shows movement.
    */
   | { kind: "move"; dx: number; dy: number; t: number };
 

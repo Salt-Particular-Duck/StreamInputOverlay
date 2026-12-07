@@ -589,6 +589,7 @@ function Canvas(props: {
                 </div>
                 {layout.mouse.movement && (
                   <div class="pad">
+                    <div class="beam" />
                     <div class="stick" />
                   </div>
                 )}

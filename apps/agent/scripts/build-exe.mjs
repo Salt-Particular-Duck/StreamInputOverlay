@@ -1,5 +1,5 @@
 // Builds the single-file Windows exe: bundles the agent, embeds the web pages and the
-// uiohook native addon as assets, and runs `node --build-sea` on a prepared copy of node.exe
+// native addons (uiohook, koffi) as assets, and runs `node --build-sea` on a prepared copy of node.exe
 // (Node's signature removed, our name, version and icon set).
 // Run via `npm run build:exe` from the repo root (it builds the web pages first).
 import { execFileSync } from "node:child_process";
@@ -24,11 +24,17 @@ const repo = resolve(agentDir, "../..");
 const webDist = join(repo, "apps/web/dist");
 const outDir = join(agentDir, "dist");
 const exe = join(outDir, "StreamInputOverlay.exe");
-const nativeAddon = join(repo, "node_modules/uiohook-napi/prebuilds/win32-x64/uiohook-napi.node");
+// Native addons, by asset name. Must match NATIVE_ASSET and KOFFI_ASSET in src/native.ts.
+const NATIVE_ASSETS = {
+  "native/uiohook-napi.node": join(
+    repo,
+    "node_modules/uiohook-napi/prebuilds/win32-x64/uiohook-napi.node",
+  ),
+  "native/koffi.node": join(repo, "node_modules/@koromix/koffi-win32-x64/win32_x64/koffi.node"),
+};
 
-// Must match the dev-only list in src/static.ts and the asset name in src/native.ts.
+// Must match the dev-only list in src/static.ts.
 const DEV_ONLY_PAGES = ["debug.html"];
-const NATIVE_ASSET = "native/uiohook-napi.node";
 
 export const version = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")).version;
 
@@ -41,7 +47,9 @@ if (!configSrc.includes(`AGENT_VERSION = "${version}"`)) {
 if (!existsSync(join(webDist, "index.html"))) {
   throw new Error("apps/web/dist is missing. Run `npm run build` first.");
 }
-if (!existsSync(nativeAddon)) throw new Error(`Native addon not found: ${nativeAddon}`);
+for (const file of Object.values(NATIVE_ASSETS)) {
+  if (!existsSync(file)) throw new Error(`Native addon not found: ${file}`);
+}
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
@@ -68,14 +76,17 @@ const result = await build({
         b.onResolve({ filter: /^node-gyp-build$/ }, () => ({
           path: join(agentDir, "scripts/node-gyp-build-shim.cjs"),
         }));
+        b.onResolve({ filter: /^koffi$/ }, () => ({
+          path: join(agentDir, "scripts/koffi-shim.cjs"),
+        }));
       },
     },
   ],
 });
 writeFileSync(join(outDir, "meta.json"), JSON.stringify(result.metafile));
 
-// 2. Collect assets: every built web file, plus the native addon.
-const assets = { [NATIVE_ASSET]: nativeAddon };
+// 2. Collect assets: every built web file, plus the native addons.
+const assets = { ...NATIVE_ASSETS };
 const walk = (dir) => {
   for (const name of readdirSync(dir)) {
     const file = join(dir, name);

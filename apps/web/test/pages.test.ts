@@ -1,7 +1,7 @@
 import { basename } from "node:path";
 import { getPreset } from "@sio/core";
 import { describe, expect, it } from "vitest";
-import { FULL_TILT_PX, overlaySizePx, tiltFor } from "../src/overlay-view";
+import { FULL_TILT_PX, nearestAngle, overlaySizePx, tiltFor } from "../src/overlay-view";
 import { SHIPPED_PAGES } from "../vite.config";
 
 describe("build", () => {
@@ -35,5 +35,16 @@ describe("tiltFor", () => {
     expect(diag.x).toBeLessThan(0);
     expect(diag.y).toBeCloseTo(-diag.x);
     expect(Math.hypot(diag.x, diag.y)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("nearestAngle", () => {
+  it("turns the short way round", () => {
+    expect(nearestAngle(0, 1)).toBeCloseTo(1);
+    // Just past -π, seen from just under π: continue to just over π rather than spinning back.
+    expect(nearestAngle(3, -3)).toBeCloseTo(2 * Math.PI - 3);
+    expect(nearestAngle(-3, 3)).toBeCloseTo(3 - 2 * Math.PI);
+    // Many turns in: stays near where it was.
+    expect(nearestAngle(20 * Math.PI + 0.1, 0.2)).toBeCloseTo(20 * Math.PI + 0.2);
   });
 });

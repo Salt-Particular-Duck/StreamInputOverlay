@@ -72,6 +72,12 @@ const sections = [
     `  %LOCALAPPDATA%\\StreamInputOverlay\\native\\uiohook-napi-<id>.node\n` +
     `and loads it from that file on every run. To use your own build of libuiohook, build\n` +
     `uiohook-napi from source and replace that file, keeping its name.\n`,
+  // koffi's native addon is embedded (not bundled), so it isn't in the metafile.
+  `koffi ${pkgJson("koffi").version} (${pkgJson("koffi").license})\n${"-".repeat(78)}\n` +
+    `Used to read raw mouse movement. Written on first launch to\n` +
+    `  %LOCALAPPDATA%\\StreamInputOverlay\\native\\koffi-<id>.node\n` +
+    `Source: https://github.com/Koromix/koffi\n\n` +
+    `${licenseText("koffi")}\n`,
   ...[...bundled].sort().map((pkg) => {
     const p = pkgJson(pkg);
     return `${pkg} ${p.version} (${p.license})\n${"-".repeat(78)}\n${licenseText(pkg)}\n`;
@@ -101,7 +107,8 @@ On the start page, click "Customize a copy" on a layout, or "New layout". In the
 - Turn the mouse buttons, scroll wheel and movement direction on or off.
 - Pick a theme (colours, glow, font, animation) and export or import it as a file.
 Click Save. Each layout gets its own overlay URL, and OBS sources showing it update at
-once. Movement direction may be jumpy in games that lock the cursor, such as shooters.
+once. Movement direction reads the mouse itself, so it also works in games that lock the
+cursor, such as shooters.
 
 "WINDOWS PROTECTED YOUR PC"
 This build is not code-signed yet, so Windows SmartScreen may warn about it. Click

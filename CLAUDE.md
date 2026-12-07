@@ -42,7 +42,9 @@ The agent reads global input, so it must never look or act like a keylogger.
   Don't add `console.log` of events, even temporarily.
 - Events carry W3C `KeyboardEvent.code` IDs (`KeyW`), never typed characters or modifier state.
 - Mouse movement leaves the agent as deltas (`dx`, `dy`), summed per frame. Never send the
-  cursor's screen position (`createMovementTracker` in `apps/agent/src/uiohook.ts`).
+  cursor's screen position. Movement comes from Windows Raw Input (`apps/agent/src/rawmouse.ts`
+  via koffi, parsing in `rawinput.ts`) so it works in games that lock the cursor; the fallback
+  is cursor deltas (`createMovementTracker` in `apps/agent/src/uiohook.ts`).
 - The agent drops every event the client's layout does not show (`layoutShows`) before
   sending. Don't add a mode that sends all input.
 - The server binds to 127.0.0.1 only and rejects non-loopback Host and Origin headers.
@@ -54,7 +56,8 @@ The agent reads global input, so it must never look or act like a keylogger.
 - `packages/core` must stay free of Node and DOM APIs.
 - Treat all messages and layout files as untrusted: parsers return `null` or drop bad
   entries, and never throw on unknown fields, event kinds or message types.
-- Tests must not need real input. Use `FakeSource`, and don't import `uiohook-napi` in tests.
+- Tests must not need real input. Use `FakeSource`, and don't import `uiohook-napi` or
+  `koffi` in tests.
 - Code must stay erasable TypeScript (`erasableSyntaxOnly`): no enums, namespaces or
   constructor parameter properties.
 - Windows is the only target platform for now. The release is a single `.exe`.

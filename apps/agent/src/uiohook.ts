@@ -5,6 +5,7 @@
  * would make the agent look like (and be) something other than a display tool.
  */
 import type { InputEvent, KeyId, MouseButton } from "@sio/core";
+import { type RawMouseInput, startRawMouse } from "./rawmouse";
 import { InputSource } from "./source";
 
 /** uiohook key names that differ from the W3C `KeyboardEvent.code` name. */
@@ -115,6 +116,7 @@ export function createMovementTracker() {
 
 export class UiohookSource extends InputSource {
   private hook: { stop(): void; removeAllListeners(): unknown } | undefined;
+  private rawMouse: RawMouseInput | undefined;
 
   async start(): Promise<void> {
     // Loaded lazily so tests and --demo never touch the native hook.
@@ -128,13 +130,27 @@ export class UiohookSource extends InputSource {
     uIOhook.on("mousedown", (e) => send(convertButton(e, true, Date.now())));
     uIOhook.on("mouseup", (e) => send(convertButton(e, false, Date.now())));
     uIOhook.on("wheel", (e) => send(convertWheel(e, Date.now())));
-    const movement = createMovementTracker();
-    uIOhook.on("mousemove", (e) => send(movement(e.x, e.y, Date.now())));
+    // Movement comes from raw input when possible: it reads the mouse itself, so it works in
+    // games that lock or re-centre the cursor. Cursor movement is the fallback.
+    try {
+      this.rawMouse = await startRawMouse((dx, dy) =>
+        this.emit({ kind: "move", dx, dy, t: Date.now() }),
+      );
+    } catch (err) {
+      console.warn(
+        `Raw mouse input is unavailable (${(err as Error).message}); ` +
+          `movement will follow the cursor instead.`,
+      );
+      const movement = createMovementTracker();
+      uIOhook.on("mousemove", (e) => send(movement(e.x, e.y, Date.now())));
+    }
     uIOhook.start();
     this.hook = uIOhook;
   }
 
   stop(): void {
+    this.rawMouse?.stop();
+    this.rawMouse = undefined;
     this.hook?.stop();
     this.hook?.removeAllListeners();
     this.hook = undefined;

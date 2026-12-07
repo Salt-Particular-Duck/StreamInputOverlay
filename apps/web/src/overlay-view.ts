@@ -21,7 +21,7 @@ export const OVERLAY_PADDING_PX = 8;
 /** How long a wheel notch stays lit. */
 const WHEEL_FLASH_MS = 150;
 /** How long the movement indicator holds its direction after the mouse stops. */
-const MOVE_HOLD_MS = 120;
+const MOVE_HOLD_MS = 220;
 /** Movement per message (about one frame) that tilts the indicator all the way, in pixels. */
 export const FULL_TILT_PX = 24;
 
@@ -36,6 +36,15 @@ export function tiltFor(dx: number, dy: number): { x: number; y: number } {
   // A gentle curve so slow movement still shows clearly.
   const shown = Math.sqrt(amount);
   return { x: (dx / dist) * shown, y: (dy / dist) * shown };
+}
+
+/**
+ * The angle equal to `angle` (radians, mod 2π) that is nearest to `prev`, so an animated turn
+ * from one direction to the next always takes the short way round.
+ */
+export function nearestAngle(prev: number, angle: number): number {
+  const turn = 2 * Math.PI;
+  return angle + turn * Math.round((prev - angle) / turn);
 }
 
 export interface OverlayView {
@@ -107,7 +116,6 @@ export function createOverlayView(
   }
 
   let pad: HTMLElement | undefined;
-  let stick: HTMLElement | undefined;
   if (g.mouse) {
     const mouse = el("mouse", stage);
     place(mouse, g.mouse, unit);
@@ -125,15 +133,21 @@ export function createOverlayView(
     }
     if (layout.mouse.movement) {
       pad = el("pad", mouse);
-      stick = el("stick", pad);
+      el("beam", pad);
+      el("stick", pad);
     }
   }
 
   let moveTimer: ReturnType<typeof setTimeout> | undefined;
+  // Kept between moves: when the mouse stops, the dot slides back along its last direction.
+  let angle = 0;
   const tilt = (x: number, y: number) => {
-    stick?.style.setProperty("--sx", x.toFixed(3));
-    stick?.style.setProperty("--sy", y.toFixed(3));
-    pad?.classList.toggle("active", x !== 0 || y !== 0);
+    if (!pad) return;
+    const len = Math.min(1, Math.hypot(x, y));
+    if (len > 0) angle = nearestAngle(angle, Math.atan2(y, x));
+    pad.style.setProperty("--angle", angle.toFixed(4));
+    pad.style.setProperty("--len", len.toFixed(3));
+    pad.classList.toggle("active", len > 0);
   };
   const showMove = (dx: number, dy: number) => {
     const t = tiltFor(dx, dy);

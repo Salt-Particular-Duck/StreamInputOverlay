@@ -91,6 +91,23 @@ export const THEME_PRESETS: readonly { id: string; name: string; theme: Theme }[
     },
   },
   {
+    // Burnt copper on black, sampled from NiXHeXTV's channel logo.
+    id: "nix",
+    name: "NiX Theme",
+    theme: {
+      ...DEFAULT_THEME,
+      keyBg: "#0c0806e0",
+      keyBorder: "#c1592e80",
+      keyText: "#f0945c",
+      keyBgDown: "#e8662e",
+      keyBorderDown: "#ffb27a",
+      keyTextDown: "#0a0604",
+      glow: "#f07040cc",
+      radius: 0.1,
+      font: "condensed",
+    },
+  },
+  {
     id: "minimal",
     name: "Minimal",
     theme: {
