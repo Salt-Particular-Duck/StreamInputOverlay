@@ -50,13 +50,40 @@ certutil -hashfile StreamInputOverlay-<version>-win-x64.zip SHA256
 **Start it with Windows (optional).** Press `Win + R`, type `shell:startup`, and put a
 shortcut to `StreamInputOverlay.exe` in the folder that opens.
 
-**Update.** Close StreamInputOverlay, then replace the exe with the one from the new release.
-Your OBS sources keep working because the overlay URLs stay the same.
-
 **Uninstall.** Close it, then delete the exe and the folder
-`%LOCALAPPDATA%\StreamInputOverlay`. That folder holds the keyboard-hook library written on
-first launch and your saved layouts (in `layouts\`), so back those up first if
+`%LOCALAPPDATA%\StreamInputOverlay`. That folder holds the helper libraries (keyboard hook
+and mouse input) written on first launch and your saved layouts (in `layouts\`), so back those up first if
 you want to keep them.
+
+## Update
+
+StreamInputOverlay never checks for updates by itself (it makes no internet connections), so
+check the [releases page](https://github.com/Salt-Particular-Duck/StreamInputOverlay/releases)
+now and then. The version you're running is on the first line of its console window, for
+example `StreamInputOverlay 0.2.1`.
+
+1. Download the new `StreamInputOverlay-<version>-win-x64.zip` from the
+   [latest release](https://github.com/Salt-Particular-Duck/StreamInputOverlay/releases/latest).
+2. Close StreamInputOverlay: close its console window, or press `Ctrl + C` in it.
+3. Unzip the new release and copy `StreamInputOverlay.exe` over the old one, in the same
+   folder. Keeping the same folder means a startup shortcut keeps working.
+4. Start `StreamInputOverlay.exe` again.
+
+Your saved layouts, overlay URLs and OBS sources carry over: layouts are kept in
+`%LOCALAPPDATA%\StreamInputOverlay\layouts`, not next to the exe. OBS sources reconnect by
+themselves once it's running again, so there's nothing to change in OBS. If a page such as
+the start page or the editor was already open in your browser, refresh it to load the new
+version.
+
+**Clean up (optional).** Each version writes its helper libraries to
+`%LOCALAPPDATA%\StreamInputOverlay\native`, and older copies stay there after an update.
+While StreamInputOverlay is closed you can delete the whole `native` folder; the next launch
+writes fresh copies. Don't delete the `layouts` folder.
+
+**Going back to an older version.** Download it from the
+[releases page](https://github.com/Salt-Particular-Duck/StreamInputOverlay/releases) and
+replace the exe the same way. Your layouts still open, but the older version ignores any
+settings it doesn't know about, and saving a layout there removes them.
 
 ## Set it up in OBS
 
